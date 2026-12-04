@@ -47,12 +47,13 @@ def grid(name, rows):
     for y, r in enumerate(rows):
         for x, ch in enumerate(r):
             img.putpixel((x, y), PAL[ch])
-    img.save(OUT / f"{name}.png")
+    if name:
+        img.save(OUT / f"{name}.png")
     return img
 
 
 # ---------- postavy ----------
-grid('player', [
+PLAYER = [
     "................",
     ".......tt.......",
     ".......kk.......",
@@ -69,9 +70,10 @@ grid('player', [
     "....kTttttTk....",
     "....kGk..kGk....",
     "....kkk..kkk....",
-])
+]
+grid('player', PLAYER)
 
-grid('drone', [
+DRONE = [
     "................",
     "..kkkkk..kkkkk..",
     "......kkkk......",
@@ -88,9 +90,10 @@ grid('drone', [
     ".......kk.......",
     "......kyyk......",
     ".......yy.......",
-])
+]
+grid('drone', DRONE)
 
-grid('turret', [
+TURRET = [
     "................",
     ".......kk.......",
     "......kGGk......",
@@ -107,9 +110,10 @@ grid('turret', [
     "......kGGk......",
     ".......kk.......",
     "................",
-])
+]
+grid('turret', TURRET)
 
-grid('cart', [
+CART = [
     "................",
     "................",
     ".kkkkkkkkkkkkkk.",
@@ -126,10 +130,11 @@ grid('cart', [
     "................",
     "................",
     "................",
-])
+]
+grid('cart', CART)
 
 # ---------- boss: vysokozdvižný vozík „Kladivo“ (32x32), kreslený tvary ----------
-def boss():
+def boss_img(frame=0):
     img = Image.new('RGBA', (32, 32), PAL['.'])
     d = ImageDraw.Draw(img)
     k, o, O, G, g, h, y, r = (PAL[c] for c in 'koOGghyr')
@@ -156,13 +161,16 @@ def boss():
     for x in (3, 24):
         d.rectangle([x, 22, x + 4, 28], fill=k)
         d.rectangle([x + 1, 24, x + 3, 26], fill=g)
-    # vidle
-    d.rectangle([9, 26, 11, 31], fill=h, outline=k)
-    d.rectangle([20, 26, 22, 31], fill=h, outline=k)
-    img.save(OUT / 'boss_forklift.png')
+        if frame == 1:                     # otočené kolo: paprsek
+            d.line([x + 1, 25, x + 3, 25], fill=k)
+    # vidle (ve druhém snímku o pixel výš, jako by se třásly)
+    lift = 1 if frame == 1 else 0
+    d.rectangle([9, 26 - lift, 11, 31 - lift], fill=h, outline=k)
+    d.rectangle([20, 26 - lift, 22, 31 - lift], fill=h, outline=k)
+    return img
 
 
-boss()
+boss_img().save(OUT / 'boss_forklift.png')
 
 # ---------- střely ----------
 grid('bullet_player', [
@@ -485,6 +493,154 @@ grid('hud_cell_empty', [
     "kGGGGGGk",
     "kkkkkkkk",
     "........",
+])
+
+# =====================================================================
+# Verze 0.2 – přidáno na konec, aby se starší obrázky nezměnily.
+# =====================================================================
+
+def swap(rows, changes):
+    """Kopie obrázku (seznamu řádků) s vyměněnými řádky {číslo_řádku: nový_řádek}."""
+    out = list(rows)
+    for i, r in changes.items():
+        out[i] = r
+    return out
+
+
+def sheet(name, frames):
+    """Animace: snímky vedle sebe v jednom obrázku. Godot ho rozdělí přes hframes."""
+    imgs = [f if isinstance(f, Image.Image) else grid(None, f) for f in frames]
+    w, h = imgs[0].size
+    img = Image.new('RGBA', (w * len(imgs), h))
+    for i, f in enumerate(imgs):
+        img.paste(f, (i * w, 0))
+    img.save(OUT / f"{name}.png")
+
+
+# robot: 0–1 stojí (1 = mrknutí), 2–3 chůze (střídá nohy)
+sheet('player_anim', [
+    PLAYER,
+    swap(PLAYER, {6: "...khkTkkTkhk..."}),
+    swap(PLAYER, {14: "....kkk..kGk....", 15: ".........kkk...."}),
+    swap(PLAYER, {14: "....kGk..kkk....", 15: "....kkk........."}),
+])
+# dron: točící se vrtule a blikající plamínek
+sheet('drone_anim', [DRONE, swap(DRONE, {1: "....kkk..kkk....", 15: "................"})])
+# vozík: posouvající se pásy
+sheet('cart_anim', [CART, swap(CART, {3: ".kGgGgGgGgGgGgk.", 11: ".kGgGgGgGgGgGgk."})])
+# věžička: 0 = klid, 1 = nabíjí výstřel (rozžhavené jádro)
+sheet('turret_anim', [TURRET, swap(TURRET, {7: "kGGkOooyyooOkGGk", 8: "kGGkOooyyooOkGGk"})])
+# boss Kladivo: točící se kola a třesoucí se vidle
+sheet('boss_forklift_anim', [boss_img(0), boss_img(1)])
+
+# ---------- nové předměty (16x16) ----------
+grid('item_charger', [  # Rychlonabíječka
+    "................",
+    "....kk....kk....",
+    "....kh....kh....",
+    "....kh....kh....",
+    "..kkkkkkkkkkkk..",
+    "..kGGGGGGGGGGk..",
+    "..kGkkkkkkkkGk..",
+    "..kGkkkkppkkGk..",
+    "..kGkkkppkkkGk..",
+    "..kGkkppppkkGk..",
+    "..kGkkkppkkkGk..",
+    "..kGkkppkkkkGk..",
+    "..kGkkkkkkkkGk..",
+    "..kGGGGGGGGGGk..",
+    "...kkkkkkkkkk...",
+    "................",
+])
+grid('item_spring', [  # Pružinové nohy
+    "................",
+    "...kkkkkkkkkk...",
+    "...khhhhhhhhk...",
+    "...kkkkkkkkkk...",
+    "....khhhhhhk....",
+    "...khkkkkkkhk...",
+    "....khhhhhhk....",
+    "...khkkkkkkhk...",
+    "....khhhhhhk....",
+    "...khkkkkkkhk...",
+    "....khhhhhhk....",
+    "...kkkkkkkkkk...",
+    "...koooooooOk...",
+    "...kOOOOOOOOk...",
+    "...kkkkkkkkkk...",
+    "................",
+])
+grid('item_lens', [  # Optická čočka
+    "................",
+    ".....kkkkkk.....",
+    "...kkGGGGGGkk...",
+    "..kGGkkkkkkGGk..",
+    "..kGk" + "TTttww" + "kGk..",
+    ".kGk" + "Tttttwwt" + "kGk.",
+    ".kGk" + "Ttttttwt" + "kGk.",
+    ".kGk" + "TTtttttt" + "kGk.",
+    ".kGk" + "TTTttttt" + "kGk.",
+    "..kGk" + "TTTTtt" + "kGk..",
+    "..kGGkkkkkkGGk..",
+    "...kkGGGGGGkk...",
+    ".....kkkkkkkGGk.",
+    "...........kGGk.",
+    "............kGGk",
+    ".............kk.",
+])
+grid('item_splitter', [  # Rozbočovač
+    "................",
+    "..kkk.kkkk.kkk..",
+    "..ktk.kttk.ktk..",
+    "..kGk.kGGk.kGk..",
+    "..kGk.kGGk.kGk..",
+    ".kkkkkkkkkkkkkk.",
+    ".kGGGGGGGGGGGGk.",
+    ".kGhhhhhhhhhhGk.",
+    ".kGGGGGGGGGGGGk.",
+    ".kGkkkkkkkkkkGk.",
+    ".kGkttkttkttkGk.",
+    ".kGkkkkkkkkkkGk.",
+    ".kGGGGGGGGGGGGk.",
+    ".kgggggggggggGk.",
+    ".kkkkkkkkkkkkkk.",
+    "................",
+])
+grid('item_magnet', [  # Magnet na šrouby
+    "................",
+    "....kkkkkkkk....",
+    "...krrrrrrrrk...",
+    "..krrrrrrrrrrk..",
+    ".krrrkkkkkkrrrk.",
+    ".krrk......krrk.",
+    ".krrk......krrk.",
+    ".krrk......krrk.",
+    ".krrk......krrk.",
+    ".krrk......krrk.",
+    ".kkkk......kkkk.",
+    ".khhk......khhk.",
+    ".khhk......khhk.",
+    ".khhk......khhk.",
+    ".kkkk......kkkk.",
+    "................",
+])
+grid('item_armor', [  # Reaktivní pancíř
+    "................",
+    "..kkkkkkkkkkkk..",
+    "..khhhhhhhhhhk..",
+    "..khGGGGGGGGhk..",
+    "..khGGGttGGGhk..",
+    "..khGGttttGGhk..",
+    "..khGttwwttGhk..",
+    "..khGGttttGGhk..",
+    "...khGGttGGhk...",
+    "...khGGGGGGhk...",
+    "....khGGGGhk....",
+    ".....khGGhk.....",
+    "......khhk......",
+    ".......kk.......",
+    "................",
+    "................",
 ])
 
 # ikona hry: robot, 4x zvětšený, na tmavém pozadí

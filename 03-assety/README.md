@@ -2,7 +2,7 @@
 
 [← Zpět na hlavní stránku](../README.md)
 
-**Stav:** prototypové assety pro verzi 0.1.
+**Stav:** prototypové assety pro verzi 0.2.
 
 Všechny obrázky a zvuky v prototypu jsou vlastní. Nejsou stažené odjinud – vytvářejí je dva skripty v Pythonu ve složce [`nastroje/`](nastroje). Proto nejsou potřeba žádné licence třetích stran a assety spadají pod [MIT licenci](../LICENSE) projektu.
 
@@ -44,8 +44,18 @@ Základní dlaždice má 16 × 16 px. Hra běží v rozlišení 384 × 216 px a 
 | `pedestal.png` | 16 × 16 | podstavec pro předmět |
 | `pickup_battery.png`, `pickup_screw.png`, `pickup_emp.png` | 8–12 px | věci na zemi |
 | `item_fan.png`, `item_coil.png`, `item_chip.png`, `item_battery.png`, `item_relay.png` | 16 × 16 | ikony předmětů |
+| `item_charger.png`, `item_spring.png`, `item_lens.png`, `item_splitter.png`, `item_magnet.png`, `item_armor.png` | 16 × 16 | ikony předmětů z verze 0.2 |
+| `player_anim.png` | 64 × 16 (4 snímky) | animace robota: stání, mrknutí, 2 kroky |
+| `drone_anim.png` | 32 × 16 (2 snímky) | dron s točící se vrtulí |
+| `cart_anim.png` | 32 × 16 (2 snímky) | vozík s jedoucími pásy |
+| `turret_anim.png` | 32 × 16 (2 snímky) | věžička: klid / rozžhavené jádro před výstřelem |
+| `boss_forklift_anim.png` | 64 × 32 (2 snímky) | Kladivo s točícími se koly |
 | `hud_cell_full.png`, `hud_cell_empty.png` | 8 × 10 | článek baterie v horní liště |
 | `04-hra/icon.png` | 64 × 64 | ikona hry |
+
+### Animace
+
+Animace jsou **sprite sheety**: všechny snímky leží vedle sebe v jednom obrázku. V Godotu má `Sprite2D` nastavené `hframes` (kolik snímků je vedle sebe) a skript přepíná `frame`. Snímky vznikají v `make_sprites.py` z původního obrázku, ve kterém se vymění jen pár řádků (funkce `swap()` a `sheet()`). Původní jednoobrázkové soubory zůstaly: `player.png` používá hlavní menu a ikona hry, ostatní (`drone.png`, `cart.png`, `turret.png`, `boss_forklift.png`) jsou první snímek animace a hra je už nepoužívá.
 
 ## Zvukové efekty (`04-hra/assets/sfx/`)
 

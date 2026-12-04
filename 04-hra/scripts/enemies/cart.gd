@@ -2,7 +2,7 @@ extends Enemy
 ## Pásový vozík: jezdí po místnosti tam a zpátky. Když se robot ocitne
 ## ve stejné řadě nebo sloupci, zabliká a rozjede se proti němu.
 
-const TEX := preload("res://assets/sprites/cart.png")
+const TEX := preload("res://assets/sprites/cart_anim.png")   # 2 snímky: jedoucí pásy
 const PATROL_SPEED := 30.0
 const CHARGE_SPEED := 135.0
 
@@ -16,6 +16,7 @@ var timer := 0.0
 func _init() -> void:
 	hp = 4.0
 	texture = TEX
+	frames = 2
 	radius = 6.5
 
 
@@ -56,6 +57,7 @@ func think(delta: float) -> void:
 				dir = -dir
 				mode = Mode.PATROL
 	sprite.rotation = 0.0 if absf(dir.x) > 0.0 else PI / 2.0
+	anim_fps = velocity.length() / 5.0     # pásy se točí tím rychleji, čím rychleji jede
 
 
 ## Je robot zhruba ve stejném řádku nebo sloupci? Vrátí směr k němu, jinak nulu.

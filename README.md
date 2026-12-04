@@ -12,7 +12,7 @@
 | **Žánr** | roguelike, bullet hell, střílečka z pohledu shora |
 | **Engine** | Godot 4 (GDScript) |
 | **Platforma** | Windows |
-| **Stav projektu** | hratelný prototyp (verze 0.1) |
+| **Stav projektu** | hratelný prototyp (verze 0.2) |
 | **Licence** | [MIT](LICENSE) |
 
 ![SCRAPBOT – boj v místnosti](04-hra/screenshoty/boj.png)
@@ -25,7 +25,7 @@ Podrobný popis je v [ideovém plánu](01-ideovy-plan/README.md).
 
 ## Prototyp
 
-Hratelný prototyp obsahuje jedno náhodně generované patro z 10 místností, tři druhy nepřátel, pokladovou místnost, obchod a bosse Kladivo. Hrát se dá na klávesnici i na herním ovladači. Jak hru spustit a jak funguje kód, popisuje [04 – Hra](04-hra/README.md).
+Hratelný prototyp obsahuje nekonečná náhodně generovaná patra (každé těžší než předchozí), tři druhy nepřátel, 11 předmětů, pokladovou místnost, obchod a bosse Kladivo. Hrát se dá na klávesnici i na herním ovladači. Jak hru spustit a jak funguje kód, popisuje [04 – Hra](04-hra/README.md).
 
 ## Rozcestník
 
@@ -34,7 +34,7 @@ Hratelný prototyp obsahuje jedno náhodně generované patro z 10 místností, 
 | 01 | [Ideový plán](01-ideovy-plan/README.md) | název, úvodník, popis hry, audiovizuál, technologie, hypotézy | hotovo |
 | 02 | [Game design](02-game-design/README.md) | předměty, nepřátelé, bossové, místnosti, vyvážení | připravuje se |
 | 03 | [Assety](03-assety/README.md) | grafika, zvukové efekty, hudba | prototyp |
-| 04 | [Hra](04-hra/README.md) | projekt v Godotu, zdrojový kód | prototyp v0.1 |
+| 04 | [Hra](04-hra/README.md) | projekt v Godotu, zdrojový kód | prototyp v0.2 |
 | 05 | [Testování](05-testovani/README.md) | výsledky testů, ověření hypotéz | připravuje se |
 
 ### Kapitoly ideového plánu

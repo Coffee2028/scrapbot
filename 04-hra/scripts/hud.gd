@@ -11,6 +11,8 @@ const MINIMAP := preload("res://scripts/minimap.gd")
 var cells_box: HBoxContainer
 var screws_label: Label
 var emps_label: Label
+var emp_icon: TextureRect
+var emp_bar: ProgressBar
 var title_label: Label
 var run_label: Label
 var banner: Label
@@ -19,6 +21,7 @@ var minimap: Control
 var boss_box: Control
 var boss_bar: ProgressBar
 var boss: Node
+var _player: Node
 var _banner_tween: Tween
 
 
@@ -39,11 +42,24 @@ func _ready() -> void:
 	screw_icon.position = Vector2(8, 20)
 	root.add_child(screw_icon)
 	screws_label = _label(root, Vector2(19, 18), "0")
-	var emp_icon := TextureRect.new()
+	emp_icon = TextureRect.new()
 	emp_icon.texture = T_EMP
 	emp_icon.position = Vector2(40, 19)
 	root.add_child(emp_icon)
 	emps_label = _label(root, Vector2(53, 18), "1")
+	# proužek pod ikonou: jak daleko je nabíjení EMP nálože
+	emp_bar = ProgressBar.new()
+	emp_bar.show_percentage = false
+	emp_bar.max_value = 1.0
+	emp_bar.position = Vector2(40, 31)
+	emp_bar.size = Vector2(10, 2)
+	var ebg := StyleBoxFlat.new()
+	ebg.bg_color = Color(0.1, 0.1, 0.13)
+	var efill := StyleBoxFlat.new()
+	efill.bg_color = Color(0.55, 0.36, 0.9)
+	emp_bar.add_theme_stylebox_override("background", ebg)
+	emp_bar.add_theme_stylebox_override("fill", efill)
+	root.add_child(emp_bar)
 
 	title_label = _label(root, Vector2(92, 4), "PATRO 1 · SKLAD", 8, Color(0.85, 0.88, 0.95))
 	title_label.size = Vector2(200, 10)
@@ -102,9 +118,20 @@ func _process(_delta: float) -> void:
 		else:
 			boss_box.visible = false
 			title_label.visible = true
+	# EMP: číslo = kolik náloží jde položit hned, proužek = nabíjení
+	if is_instance_valid(_player):
+		var usable: int = _player.emps + (1 if _player.emp_charge >= 1.0 else 0)
+		emps_label.text = str(usable)
+		emp_bar.value = _player.emp_charge
+		emp_icon.modulate = Color.WHITE if usable > 0 else Color(0.45, 0.45, 0.5)
+
+
+func set_floor(level: int) -> void:
+	title_label.text = FloorGen.title(level)
 
 
 func update_player(player: Node) -> void:
+	_player = player
 	for c in cells_box.get_children():
 		c.queue_free()
 	for i in player.max_cells:
@@ -112,7 +139,6 @@ func update_player(player: Node) -> void:
 		t.texture = T_CELL_FULL if i < player.cells else T_CELL_EMPTY
 		cells_box.add_child(t)
 	screws_label.text = str(player.screws)
-	emps_label.text = str(player.emps)
 
 
 func set_run(run_number: int) -> void:

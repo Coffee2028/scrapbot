@@ -6,7 +6,7 @@ extends CharacterBody2D
 signal stats_changed      # něco se změnilo na HUD (baterie, šrouby, nálože…)
 signal died
 
-const TEX := preload("res://assets/sprites/player.png")
+const TEX := preload("res://assets/sprites/player_anim.png")   # 4 snímky: stání, mrknutí, 2× chůze
 const EMP_SCRIPT := preload("res://scripts/emp.gd")
 const BODY_OFFSET := Vector2(0, 2)   # tělo (kolize) je o 2 px níž než střed obrázku
 
@@ -18,12 +18,17 @@ var shot_speed := 170.0
 var shot_life := 0.62        # jak daleko střely doletí
 var homing := 0.0            # magnetická cívka
 var random_shots := false    # zaseknuté relé
+var multishot := 1           # rozbočovač: kolik střel vyletí najednou
+var magnet := false          # magnet na šrouby
+var armor := false           # reaktivní pancíř
+var emp_recharge := 8.0      # za kolik sekund se nabije EMP nálož (rychlonabíječka zkracuje)
 
 # --- zdroje ---
 var max_cells := 3
 var cells := 3
 var screws := 0
-var emps := 1
+var emp_charge := 1.0        # nabíjecí EMP nálož: 0 = právě použitá, 1 = připravená
+var emps := 0                # nálože navíc (ze země a z obchodu), nenabíjejí se
 var items: Array[String] = []
 
 var room: Node2D             # aktuální místnost (do ní přidáváme střely)
@@ -31,6 +36,7 @@ var controls_locked := false
 var sprite: Sprite2D
 var _cooldown := 0.0
 var _invulnerable := 0.0
+var _emp_gap := 0.0          # krátká pauza mezi dvěma náložemi, ať nejdou „vysypat“ najednou
 var _eye := 1                # střídá levé a pravé „oko“, ze kterého střela vylétá
 var _t := 0.0
 var _dead := false
@@ -39,7 +45,9 @@ var _dead := false
 func _ready() -> void:
 	sprite = Sprite2D.new()
 	sprite.texture = TEX
+	sprite.hframes = 4
 	add_child(sprite)
+	add_to_group("player")    # aby ho našly věci na zemi (magnet)
 	# tělo je kruh: o rohy zdí a beden se nezasekne, ale sklouzne kolem nich
 	var shape := CollisionShape2D.new()
 	var circle := CircleShape2D.new()
@@ -68,6 +76,8 @@ func _physics_process(delta: float) -> void:
 		return
 	_t += delta
 	_cooldown -= delta
+	_emp_gap -= delta
+	emp_charge = minf(emp_charge + delta / emp_recharge, 1.0)
 	if _invulnerable > 0.0:
 		_invulnerable -= delta
 		sprite.visible = int(_invulnerable * 15) % 2 == 0 or _invulnerable <= 0.0
@@ -81,8 +91,12 @@ func _physics_process(delta: float) -> void:
 	_door_assist(move)
 	move_and_slide()
 
-	# drobná animace chůze a otáčení podle směru
+	# animace: při chůzi střídá nohy (každý poskok jiná), když stojí, občas mrkne
 	sprite.position.y = -absf(sin(_t * 14.0)) * 1.5 if move != Vector2.ZERO else 0.0
+	if move != Vector2.ZERO:
+		sprite.frame = 2 + int(_t * 14.0 / PI) % 2
+	else:
+		sprite.frame = 1 if fmod(_t, 3.0) > 2.85 else 0
 	if aim.x != 0.0:
 		sprite.flip_h = aim.x < 0.0
 	elif move.x != 0.0:
@@ -138,18 +152,26 @@ func _shoot(dir: Vector2) -> void:
 		spd *= randf_range(0.8, 1.25)
 	var start := position + dir * 6.0 + dir.orthogonal() * 2.0 * _eye + Vector2(0, -1)
 	var vel := dir * spd + velocity * 0.25   # střela si „vezme“ trochu rychlosti robota
-	var b := Bullet.new().setup(start, vel, dmg, shot_life, true, homing, size)
-	room.add_child(b)
+	for i in multishot:                      # rozbočovač: vějíř střel
+		var a := (i - (multishot - 1) / 2.0) * 0.2
+		room.add_child(Bullet.new().setup(start, vel.rotated(a), dmg, shot_life, true, homing, size))
 	if random_shots and randf() < 0.15:  # občas relé vystřelí rovnou tři
 		for a in [-0.25, 0.25]:
 			room.add_child(Bullet.new().setup(start, vel.rotated(a), dmg, shot_life, true, homing, size))
 	Sfx.play("shoot", -8.0)
 
 
+## Nejdřív se použije nabíjecí nálož, a když se ještě nabíjí, tak nálož navíc.
 func _drop_emp() -> void:
-	if emps <= 0 or room == null:
+	if room == null or _emp_gap > 0.0:
 		return
-	emps -= 1
+	if emp_charge >= 1.0:
+		emp_charge = 0.0
+	elif emps > 0:
+		emps -= 1
+	else:
+		return
+	_emp_gap = 0.5
 	stats_changed.emit()
 	var emp := EMP_SCRIPT.new()
 	emp.position = position
@@ -166,8 +188,19 @@ func take_damage(amount: int) -> void:
 	if room and room.has_method("shake"):
 		room.shake(3.0)
 	stats_changed.emit()
+	if armor:
+		call_deferred("_armor_burst")   # odloženě: zásah přišel uprostřed fyziky
 	if cells <= 0:
 		_die()
+
+
+## Reaktivní pancíř: po zásahu vystřelí kruh 8 střel.
+func _armor_burst() -> void:
+	if room == null:
+		return
+	for i in 8:
+		var dir := Vector2.RIGHT.rotated(TAU * i / 8.0)
+		room.add_child(Bullet.new().setup(position + dir * 6.0, dir * shot_speed, damage, shot_life, true))
 
 
 func _die() -> void:
@@ -197,7 +230,7 @@ func apply_item(id: String) -> void:
 	items.append(id)
 	match id:
 		"fan":
-			fire_delay *= 0.65
+			fire_delay = maxf(fire_delay * 0.65, 0.08)   # předměty se můžou opakovat: strop
 		"coil":
 			homing += 6.0
 		"chip":
@@ -208,4 +241,19 @@ func apply_item(id: String) -> void:
 			cells = max_cells
 		"relay":
 			random_shots = true
+		"charger":
+			emp_recharge = maxf(emp_recharge * 0.5, 2.0)
+			emp_charge = 1.0
+		"spring":
+			speed = minf(speed * 1.2, 150.0)
+		"lens":
+			shot_speed *= 1.2
+			shot_life *= 1.35
+		"splitter":
+			multishot += 2
+			fire_delay *= 1.35
+		"magnet":
+			magnet = true
+		"armor":
+			armor = true
 	stats_changed.emit()

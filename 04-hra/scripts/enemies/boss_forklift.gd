@@ -6,7 +6,7 @@ extends Enemy
 ##   3. vystřelí několik vějířů střel.
 ## Pod polovinou životů zrychlí a střílí víc.
 
-const TEX := preload("res://assets/sprites/boss_forklift.png")
+const TEX := preload("res://assets/sprites/boss_forklift_anim.png")   # 2 snímky: kola a vidle
 
 enum Mode { WALK, WARN, CHARGE, STUNNED, SPRAY }
 
@@ -19,6 +19,7 @@ var volleys := 0
 func _init() -> void:
 	hp = 45.0
 	texture = TEX
+	frames = 2
 	spawn_time = 1.0
 
 
@@ -43,6 +44,7 @@ func hit(damage: float, from_dir := Vector2.ZERO) -> void:
 
 func think(delta: float) -> void:
 	timer -= delta
+	anim_fps = velocity.length() / 6.0     # kola se točí podle rychlosti
 	var speed_mul := 1.35 if angry() else 1.0
 	match mode:
 		Mode.WALK:

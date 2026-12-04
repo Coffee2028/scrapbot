@@ -14,6 +14,11 @@ var sprite: Sprite2D
 var radius := 6.0          # velikost těla
 var spawn_time := 0.6      # chvíli po příchodu hráče jen bliká a nic nedělá (je to fér)
 var knockback := Vector2.ZERO
+var level := 1             # číslo patra: čím hlouběji, tím víc životů a rychlejší
+var level_speed := 1.0     # násobek rychlosti pohybu a střel podle patra
+var frames := 1            # kolik snímků animace má obrázek (vedle sebe)
+var anim_fps := 0.0        # snímků za sekundu (0 = snímek si nepřítel volí sám)
+var _anim := 0.0
 var _flash := 0.0
 var _dead := false
 
@@ -24,9 +29,12 @@ func setup(the_room: Node2D, the_player: Node2D) -> void:
 
 
 func _ready() -> void:
+	hp *= 1.0 + 0.3 * (level - 1)                       # každé patro +30 % životů
 	max_hp = hp
+	level_speed = minf(1.0 + 0.08 * (level - 1), 1.6)   # a +8 % rychlosti (nejvýš +60 %)
 	sprite = Sprite2D.new()
 	sprite.texture = texture
+	sprite.hframes = frames
 	add_child(sprite)
 	var shape := CollisionShape2D.new()
 	shape.shape = make_shape()
@@ -53,6 +61,10 @@ func _physics_process(delta: float) -> void:
 		sprite.visible = int(spawn_time * 20) % 2 == 0 or spawn_time <= 0.0
 		return
 	think(delta)
+	velocity *= level_speed
+	if anim_fps > 0.0:
+		_anim += delta * anim_fps
+		sprite.frame = int(_anim) % frames
 	velocity += knockback
 	knockback = knockback.lerp(Vector2.ZERO, clampf(12.0 * delta, 0.0, 1.0))
 	move_and_slide()
@@ -100,5 +112,5 @@ func die() -> void:
 func shoot(dir: Vector2, speed := 70.0, life := 3.0) -> void:
 	if room == null:
 		return
-	var b := Bullet.new().setup(position + dir * radius, dir * speed, 1.0, life, false)
+	var b := Bullet.new().setup(position + dir * radius, dir * speed * level_speed, 1.0, life, false)
 	room.add_child(b)

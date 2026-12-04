@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Obrazovky mimo hru: hlavní menu, pauza, zničení robota a vítězství.
+## Obrazovky mimo hru: hlavní menu, pauza a zničení robota.
 ## Ovládají se myší, klávesnicí (šipky + Enter) i ovladačem (D-pad + A).
 
 signal play_pressed
@@ -56,17 +56,20 @@ func show_title() -> void:
 	var info := "Pokusů celkem: %d" % Stats.total_runs
 	if Stats.boss_kills > 0:
 		info += "   ·   Kladivo poraženo: %d×" % Stats.boss_kills
+	if Stats.best_floor > 1:
+		info += "   ·   Nejhlubší patro: %d" % Stats.best_floor
 	_spacer(box, 4)
 	_text(box, info, 6, Color(0.5, 0.55, 0.62))
 	_text(box, Controls.hint(), 6, Color(0.5, 0.55, 0.62))
-	_footer("Prototyp v0.1  ·  4ITE PHR  ·  Jakub Steinz (Coffee2028)")
+	_footer("Prototyp v0.2  ·  4ITE PHR  ·  Jakub Steinz (Coffee2028)")
 	play.grab_focus()
 
 
 func show_pause() -> void:
 	var box := _new_screen(Color(0.02, 0.02, 0.04, 0.82))
 	_text(box, "PAUZA", 20, TURQUOISE)
-	_text(box, "Pokus #%d   ·   %s" % [Stats.run_number, Stats.format_time(Stats.run_seconds())], 6, Color(0.6, 0.65, 0.72))
+	_text(box, "Pokus #%d   ·   %s   ·   patro %d" % [Stats.run_number, Stats.format_time(Stats.run_seconds()),
+		Stats.floor_reached], 6, Color(0.6, 0.65, 0.72))
 	_spacer(box, 8)
 	var resume := _button(box, "POKRAČOVAT", resume_pressed)
 	_button(box, "NOVÝ POKUS", restart_pressed)
@@ -81,26 +84,14 @@ func show_pause() -> void:
 func show_game_over(rooms: int, items: Array[String]) -> void:
 	var box := _new_screen(Color(0.06, 0.02, 0.02, 0.85))
 	_text(box, "ROBOT ZNIČEN", 20, ORANGE)
+	_text(box, "Došel jsi do patra %d" % Stats.floor_reached, 8, Color(0.95, 0.95, 1.0))
 	_text(box, "Pokus #%d   ·   čas %s   ·   vyčištěno místností: %d" % [
 		Stats.run_number, Stats.format_time(Stats.run_seconds()), rooms], 6, Color(0.8, 0.8, 0.85))
 	if not items.is_empty():
-		_text(box, "Předměty: " + ", ".join(items), 6, Color(0.6, 0.65, 0.72))
+		var l := _text(box, "Předměty: " + ", ".join(items), 6, Color(0.6, 0.65, 0.72))
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # s hodně předměty by se nevešly
 	_spacer(box, 8)
 	var again := _button(box, "ZNOVU", restart_pressed)
-	_button(box, "HLAVNÍ MENU", menu_pressed)
-	_delay_focus(box, again)
-
-
-func show_victory(items: Array[String]) -> void:
-	var box := _new_screen(Color(0.02, 0.05, 0.05, 0.88))
-	_text(box, "PATRO 1 VYČIŠTĚNO", 18, TURQUOISE)
-	_text(box, "Kladivo poraženo v pokusu #%d za %s" % [
-		Stats.run_number, Stats.format_time(Stats.run_seconds())], 8, Color(0.9, 0.92, 0.95))
-	if not items.is_empty():
-		_text(box, "Předměty: " + ", ".join(items), 6, Color(0.6, 0.65, 0.72))
-	_text(box, "V plné verzi cesta pokračuje do Lakovny, Slévárny a Jádra.", 6, Color(0.6, 0.65, 0.72))
-	_spacer(box, 8)
-	var again := _button(box, "NOVÝ POKUS", restart_pressed)
 	_button(box, "HLAVNÍ MENU", menu_pressed)
 	_delay_focus(box, again)
 

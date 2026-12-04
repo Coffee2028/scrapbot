@@ -2,6 +2,7 @@ extends Node2D
 ## Hlavní skript hry. Řídí, co se děje: hlavní menu → hra → pauza → konec pokusu.
 ## Na začátku pokusu nechá vygenerovat patro (floor_gen.gd), zobrazuje vždy jednu
 ## místnost (room.gd) a při průchodu dveřmi robota přenese do vedlejší místnosti.
+## Poklop za bossem vede do dalšího, těžšího patra – pokus končí až zničením robota.
 
 const ROOM := preload("res://scripts/room.gd")
 const PLAYER := preload("res://scripts/player.gd")
@@ -24,6 +25,7 @@ var state := State.TITLE
 var rng := RandomNumberGenerator.new()
 var rooms := {}                  # data celého patra (z FloorGen)
 var current := Vector2i.ZERO     # souřadnice aktuální místnosti v mřížce
+var level := 1                   # číslo patra (jde se donekonečna)
 var room: Node2D
 var player: CharacterBody2D
 var world: Node2D                # obsahuje místnost a robota; při otřesu se posouvá
@@ -99,7 +101,8 @@ func start_run() -> void:
 	menus.hide_all()
 	_clear_world()
 	rng.randomize()
-	rooms = FloorGen.generate(rng)["rooms"]
+	level = 1
+	rooms = FloorGen.generate(rng, level)["rooms"]
 
 	player = PLAYER.new()
 	player.stats_changed.connect(func(): hud.update_player(player))
@@ -110,6 +113,7 @@ func start_run() -> void:
 	hud.visible = true
 	hud.hide_boss()
 	hud.set_run(Stats.run_number)
+	hud.set_floor(level)
 	hud.update_player(player)
 	_enter_room(Vector2i.ZERO, START_POS)
 	state = State.PLAYING
@@ -179,7 +183,7 @@ func _enter_room(pos: Vector2i, player_pos: Vector2) -> void:
 	match data["type"]:
 		"treasure":
 			if not data["items"].is_empty():
-				hud.show_banner("Pokladová místnost", 1.5)
+				hud.show_banner("Pokladová místnost: vyber si jeden předmět", 1.8)
 		"shop":
 			hud.show_banner("Obchod: plať šrouby", 1.5)
 
@@ -216,7 +220,8 @@ func on_boss_defeated() -> void:
 	# krátké zpomalení času, ať je vidět, jak vozík vybuchuje
 	Engine.time_scale = 0.3
 	get_tree().create_timer(0.9, true, false, true).timeout.connect(func(): Engine.time_scale = 1.0)
-	hud.show_banner("Kladivo poraženo! Vstup do poklopu.", 3.0)
+	Stats.boss_defeated()
+	hud.show_banner("Kladivo poraženo! Poklop vede o patro níž.", 3.0)
 
 
 func on_item_taken(id: String) -> void:
@@ -224,18 +229,28 @@ func on_item_taken(id: String) -> void:
 	hud.show_banner("%s\n%s" % [item["name"], item["desc"]], 2.5)
 
 
+## Poklop: delší ztmavnutí a nové, těžší patro. Robot si nechá životy, šrouby i předměty.
 func _on_hatch_entered() -> void:
-	if state != State.PLAYING:
+	if _moving or state != State.PLAYING:
 		return
-	state = State.OVER
+	_moving = true
 	player.controls_locked = true
-	Stats.end_run("vyhra")
+	Sfx.play("door")
 	var tw := create_tween()
-	tw.tween_property(fade, "modulate:a", 0.6, 0.4)
-	tw.tween_callback(func():
-		fade.modulate.a = 0.0
-		get_tree().paused = true
-		menus.show_victory(Stats.items_taken))
+	tw.tween_property(fade, "modulate:a", 1.0, 0.4)
+	tw.tween_callback(_next_floor)
+	tw.tween_property(fade, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(_finish_move)
+
+
+func _next_floor() -> void:
+	level += 1
+	Stats.next_floor()
+	rooms = FloorGen.generate(rng, level, player.items)["rooms"]
+	hud.hide_boss()
+	hud.set_floor(level)
+	_enter_room(Vector2i.ZERO, START_POS)
+	hud.show_banner(FloorGen.title(level), 2.0)
 
 
 func _on_player_died() -> void:

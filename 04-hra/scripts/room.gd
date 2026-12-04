@@ -35,6 +35,8 @@ const BOSS := preload("res://scripts/enemies/boss_forklift.gd")
 const PICKUP := preload("res://scripts/pickup.gd")
 const PEDESTAL := preload("res://scripts/item_pedestal.gd")
 const CRATE := preload("res://scripts/crate.gd")
+const RARE_ITEM_ROOM := 0.04     # šance na předmět za vyčištění místnosti
+const RARE_ITEM_CRATE := 0.03    # šance na předmět z rozbité bedny
 
 var data: Dictionary
 var player: Node2D
@@ -58,10 +60,7 @@ func build(room_data: Dictionary, the_player: Node2D, the_game: Node) -> void:
 	for p in data["pickups"]:
 		_add_pickup(p)
 	for item in data["items"]:
-		var ped := PEDESTAL.new()
-		ped.setup(item)
-		ped.taken.connect(_on_item_taken)
-		add_child(ped)
+		_add_pedestal(item)
 	if data["hatch"]:
 		_add_hatch()
 	_set_doors(data["cleared"], false)
@@ -74,6 +73,7 @@ func start() -> void:
 	if data["type"] == "boss":
 		boss = BOSS.new()
 		boss.position = Vector2(136, 60)
+		boss.level = data["level"]
 		boss.setup(self, player)
 		boss.died.connect(_on_boss_died)
 		add_child(boss)
@@ -85,6 +85,7 @@ func start() -> void:
 	for e in data["enemies"]:
 		var enemy: Node2D = ENEMIES[e["kind"]].new()
 		enemy.position = e["pos"]
+		enemy.level = data["level"]
 		enemy.setup(self, player)
 		enemy.died.connect(_on_enemy_died)
 		add_child(enemy)
@@ -220,7 +221,9 @@ func break_crate(crate: Node2D) -> void:
 	Fx.sparks(self, pos, "wood", 14, 80.0)
 	Fx.sparks(self, pos, "yellow", 4, 50.0)
 	crate.queue_free()
-	if randf() < 0.25:
+	if randf() < RARE_ITEM_CRATE:
+		spawn_item(pos)
+	elif randf() < 0.25:
 		drop("screw", pos)
 
 
@@ -236,6 +239,26 @@ func drop(kind: String, pos: Vector2) -> void:
 	var p := {"kind": kind, "pos": _free_spot(pos), "price": 0}
 	data["pickups"].append(p)
 	call_deferred("_add_pickup", p)   # odloženě: může se volat uprostřed fyziky
+
+
+func _add_pedestal(item: Dictionary) -> void:
+	var ped := PEDESTAL.new()
+	ped.setup(item)
+	ped.taken.connect(_on_item_taken)
+	add_child(ped)
+
+
+## Nový předmět zdarma na podstavci (vzácně z bedny nebo za vyčištění, vždy po bossovi).
+## Bez `id` se vybere náhodně, přednostně takový, který robot ještě nemá.
+func spawn_item(pos: Vector2, id := "") -> void:
+	if id == "":
+		var rng := RandomNumberGenerator.new()
+		rng.randomize()
+		id = Items.pick(1, player.items, rng)[0]
+	var item := {"id": id, "pos": _free_spot(pos), "price": 0}
+	data["items"].append(item)
+	call_deferred("_add_pedestal", item)
+	Fx.sparks(self, item["pos"], "turquoise", 16, 70.0)
 
 
 ## Najde místo pro věc na zemi: uvnitř místnosti a ne v bedně ani na podstavci,
@@ -313,6 +336,8 @@ func _on_cleared() -> void:
 		drop("battery", Vector2(136, 88))
 	elif r < 0.45:
 		drop("emp", Vector2(136, 88))
+	if randf() < RARE_ITEM_ROOM:
+		spawn_item(Vector2(136, 72))
 	cleared.emit()
 
 
@@ -339,10 +364,20 @@ func _after_boss() -> void:
 	_set_doors(true, true)
 	data["hatch"] = true
 	_add_hatch()
+	if data.has("boss_item"):           # odměna za bosse: předmět zdarma nad poklopem
+		spawn_item(Vector2(136, 56), data["boss_item"])
+		data.erase("boss_item")
 	cleared.emit()
 
 
 func _on_item_taken(ped: Node2D) -> void:
 	data["items"].erase(ped.data)
+	# pokladová místnost: vzal si jeden předmět, ostatní na výběr zmizí
+	if ped.data.get("choice", false):
+		for other in get_children():
+			if other != ped and other.get_script() == PEDESTAL and other.data.get("choice", false):
+				data["items"].erase(other.data)
+				Fx.sparks(self, other.position, "white", 10, 50.0)
+				other.queue_free()
 	if game and game.has_method("on_item_taken"):
 		game.on_item_taken(ped.data["id"])

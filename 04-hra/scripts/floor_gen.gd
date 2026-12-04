@@ -1,10 +1,11 @@
 class_name FloorGen
 ## Náhodné patro jako v The Binding of Isaac: místnosti v mřížce propojené dveřmi.
 ## Na konci slepých chodeb leží boss, pokladová místnost a obchod.
+## Patra jdou donekonečna: čím hlouběji, tím víc místností a nepřátel.
 ## Výsledek je jen „data“ (slovník); místnosti z nich staví room.gd.
 
 const DIRS := [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]
-const ROOM_COUNT := 10
+const NAMES := ["SKLAD", "LAKOVNA", "SLÉVÁRNA", "JÁDRO"]   # názvy pater se opakují dokola
 const LIMIT := 3                    # mřížka -3..3 (7 × 7 polí), aby se vešla do minimapy
 const TILE := 16
 const DOOR_ENTRY := [Vector2i(8, 1), Vector2i(8, 9), Vector2i(1, 5), Vector2i(15, 5)]
@@ -20,13 +21,21 @@ const CRATE_SETS := [
 ]
 
 
-static func generate(rng: RandomNumberGenerator) -> Dictionary:
+## Název patra pro HUD, např. „PATRO 2 · LAKOVNA“.
+static func title(level: int) -> String:
+	return "PATRO %d · %s" % [level, NAMES[(level - 1) % NAMES.size()]]
+
+
+## level = číslo patra (1, 2, 3 …), owned = předměty, které robot už má
+## (aby se mu přednostně nabízely nové).
+static func generate(rng: RandomNumberGenerator, level := 1, owned: Array = []) -> Dictionary:
+	var room_count := mini(9 + level, 15)     # 1. patro 10 místností, pak o jednu víc, nejvýš 15
 	for attempt in 300:
 		var rooms := {}
 		rooms[Vector2i.ZERO] = _new_room("start")
 		var cells: Array[Vector2i] = [Vector2i.ZERO]
 		var guard := 0
-		while cells.size() < ROOM_COUNT and guard < 2000:
+		while cells.size() < room_count and guard < 2000:
 			guard += 1
 			var from: Vector2i = cells[rng.randi_range(0, cells.size() - 1)]
 			var pos: Vector2i = from + DIRS[rng.randi_range(0, 3)]
@@ -36,7 +45,7 @@ static func generate(rng: RandomNumberGenerator) -> Dictionary:
 				continue
 			rooms[pos] = _new_room("normal")
 			cells.append(pos)
-		if cells.size() < ROOM_COUNT:
+		if cells.size() < room_count:
 			continue
 
 		var dist := _distances(rooms)
@@ -53,10 +62,13 @@ static func generate(rng: RandomNumberGenerator) -> Dictionary:
 		rooms[dead_ends[0]]["type"] = "boss"
 		rooms[dead_ends[0]]["cleared"] = false
 		rooms[dead_ends[1]]["type"] = "treasure"
+		rooms[dead_ends[1]]["cleared"] = true      # bez nepřátel: nic se tu nečistí ani nepadá
 		rooms[dead_ends[2]]["type"] = "shop"
+		rooms[dead_ends[2]]["cleared"] = true
 		for pos in rooms:
 			var room: Dictionary = rooms[pos]
 			room["depth"] = dist[pos]
+			room["level"] = level
 			var doors: Array[Vector2i] = []
 			for d in DIRS:
 				if rooms.has(pos + d):
@@ -64,7 +76,7 @@ static func generate(rng: RandomNumberGenerator) -> Dictionary:
 			room["doors"] = doors
 			if room["type"] == "normal":
 				_fill_normal(room, rng)
-		_place_items(rooms, dead_ends[1], dead_ends[2], rng)
+		_place_items(rooms, dead_ends[0], dead_ends[1], dead_ends[2], rng, owned)
 		return {"rooms": rooms}
 	push_error("FloorGen: patro se nepodařilo vytvořit")
 	return {}
@@ -130,7 +142,8 @@ static func _fill_normal(room: Dictionary, rng: RandomNumberGenerator) -> void:
 			if not near_door:
 				free.append(t)
 
-	var count := clampi(1 + room["depth"] + rng.randi_range(0, 1), 2, 5)
+	var extra := int((room["level"] - 1) / 2.0)   # každé druhé patro o nepřítele víc (nejvýš 8)
+	var count := clampi(1 + room["depth"] + rng.randi_range(0, 1) + extra, 2, mini(5 + extra, 8))
 	var enemies: Array = []
 	for i in count:
 		if free.is_empty():
@@ -142,17 +155,23 @@ static func _fill_normal(room: Dictionary, rng: RandomNumberGenerator) -> void:
 	room["enemies"] = enemies
 
 
-## Poklad: 1 předmět zdarma. Obchod: 2 předměty a článek baterie za šrouby.
-static func _place_items(rooms: Dictionary, treasure: Vector2i, shop: Vector2i, rng: RandomNumberGenerator) -> void:
-	var pool: Array = Items.ALL.keys()
-	for i in range(pool.size() - 1, 0, -1):       # zamíchání se semínkem patra
-		var j := rng.randi_range(0, i)
-		var tmp = pool[i]
-		pool[i] = pool[j]
-		pool[j] = tmp
-	rooms[treasure]["items"] = [{"id": pool[0], "pos": tile_to_pos(Vector2i(8, 5)), "price": 0}]
-	rooms[shop]["items"] = [
-		{"id": pool[1], "pos": tile_to_pos(Vector2i(6, 5)), "price": 7},
-		{"id": pool[2], "pos": tile_to_pos(Vector2i(10, 5)), "price": 10},
+## Poklad: 2 předměty zdarma, ale robot si smí vzít jen jeden („choice“).
+## Obchod: 3 předměty, článek baterie a EMP nálož za šrouby.
+## Boss: po poražení nechá 1 předmět zdarma („boss_item“).
+static func _place_items(rooms: Dictionary, boss: Vector2i, treasure: Vector2i, shop: Vector2i,
+		rng: RandomNumberGenerator, owned: Array) -> void:
+	var pool := Items.pick(6, owned, rng)
+	rooms[treasure]["items"] = [
+		{"id": pool[0], "pos": tile_to_pos(Vector2i(6, 5)), "price": 0, "choice": true},
+		{"id": pool[1], "pos": tile_to_pos(Vector2i(10, 5)), "price": 0, "choice": true},
 	]
-	rooms[shop]["pickups"] = [{"kind": "battery", "pos": tile_to_pos(Vector2i(8, 7)), "price": 3}]
+	rooms[shop]["items"] = [
+		{"id": pool[2], "pos": tile_to_pos(Vector2i(5, 4)), "price": rng.randi_range(6, 11)},
+		{"id": pool[3], "pos": tile_to_pos(Vector2i(8, 4)), "price": rng.randi_range(6, 11)},
+		{"id": pool[4], "pos": tile_to_pos(Vector2i(11, 4)), "price": rng.randi_range(6, 11)},
+	]
+	rooms[shop]["pickups"] = [
+		{"kind": "battery", "pos": tile_to_pos(Vector2i(6, 7)), "price": 3},
+		{"kind": "emp", "pos": tile_to_pos(Vector2i(10, 7)), "price": 4},
+	]
+	rooms[boss]["boss_item"] = pool[5]

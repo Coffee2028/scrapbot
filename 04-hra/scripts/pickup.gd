@@ -49,8 +49,24 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	_pull_to_magnet(delta)
 	_cooldown -= delta
 	sprite.position.y = sin(_t * 4.0) * 1.0
+
+
+## Magnet na šrouby: věc zdarma v okolí robota se k němu přitáhne
+## (baterie jen tehdy, když ji robot potřebuje).
+func _pull_to_magnet(delta: float) -> void:
+	if data.get("price", 0) > 0:
+		return
+	var p := get_tree().get_first_node_in_group("player")
+	if p == null or not p.magnet or p.is_dead():
+		return
+	if data["kind"] == "battery" and p.cells >= p.max_cells:
+		return
+	if global_position.distance_to(p.global_position) < 60.0:
+		global_position = global_position.move_toward(p.global_position, 110.0 * delta)
+		data["pos"] = position          # ať je věc po návratu do místnosti tam, kam dojela
 
 
 func _on_body(body: Node) -> void:

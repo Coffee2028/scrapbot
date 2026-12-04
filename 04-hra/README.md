@@ -2,11 +2,11 @@
 
 [← Zpět na hlavní stránku](../README.md)
 
-Hratelný prototyp SCRAPBOTu v Godotu 4. Obsahuje jedno náhodně generované patro („Sklad“) s bossem jménem Kladivo.
+Hratelný prototyp SCRAPBOTu v Godotu 4. Patra se náhodně generují a jdou donekonečna – za bossem Kladivem vede poklop o patro níž a každé další patro je těžší.
 
 | | |
 |---|---|
-| **Verze** | 0.1.0 (prototyp) |
+| **Verze** | 0.2.0 (prototyp) |
 | **Engine** | Godot 4.7.2 (Standard), GDScript, renderer Compatibility |
 | **Rozlišení** | 384 × 216 px (pixel art), okno 1152 × 648, **F11** = celá obrazovka |
 | **Ovládání** | klávesnice nebo herní ovladač (Xbox / PlayStation) |
@@ -48,7 +48,8 @@ Nápověda v horní liště se sama přepne podle toho, čím hráč zrovna hraj
 
 ## Co prototyp obsahuje
 
-- **Patro z 10 místností**, při každém pokusu jiné: start, běžné místnosti, pokladová místnost, obchod a místnost s bossem.
+- **Nekonečná patra**, při každém pokusu jiná: start, běžné místnosti, pokladová místnost, obchod a místnost s bossem. První patro má 10 místností, každé další o jednu víc (nejvýš 15). Patra se jmenují Sklad, Lakovna, Slévárna a Jádro a pak se názvy opakují.
+- **Čím hlouběji, tím těžší:** nepřátelé i boss mají v každém dalším patře o 30 % víc životů a jsou o 8 % rychlejší (nejvýš o 60 %), každé druhé patro je v místnosti o nepřítele víc. Robot si mezi patry nechává životy, šrouby i předměty. Pokus končí až zničením robota.
 - **Zavřené dveře** – dokud robot nezničí všechny nepřátele v místnosti, nedostane se ven. U otevřených dveří robota jemně navede do středu průchodu, aby se nezasekl o roh zdi.
 - **3 druhy nepřátel a boss:**
 
@@ -57,12 +58,13 @@ Nápověda v horní liště se sama přepne podle toho, čím hráč zrovna hraj
 | Dron | 3 | pomalu letí k robotovi a kličkuje, zraní dotykem |
 | Vozík | 4 | jezdí sem a tam; když je s robotem v jedné řadě, zabliká a vyrazí |
 | Věžička | 5 | stojí na místě a střílí do čtyř stran, směr se postupně pootáčí |
-| **Kladivo** (boss) | 45 | vysokozdvižný vozík: najíždí na robota, po nárazu do zdi rozhází kruh střel, mezi nájezdy střílí vějíře; pod polovinou života se rozzuří a zrychlí |
+| **Kladivo** (boss) | 45 (+30 % za patro) | vysokozdvižný vozík: najíždí na robota, po nárazu do zdi rozhází kruh střel, mezi nájezdy střílí vějíře; pod polovinou života se rozzuří a zrychlí |
 
-- **Věci na zemi:** článek baterie (+1 život), šroub (peníze), EMP nálož.
+- **Animace:** robot střídá nohy při chůzi a občas mrkne, dronu se točí vrtule, vozíku jedou pásy, věžičce se před výstřelem rozžhaví jádro a bossovi se točí kola. Snímky jsou vedle sebe v jednom obrázku (`*_anim.png`) a Godot je rozdělí přes `hframes`.
+- **Věci na zemi:** článek baterie (+1 život), šroub (peníze), EMP nálož (nálož navíc).
 - **Bedny:** robot je rozstřílí (dva obyčejné zásahy, po prvním praskne) nebo rozbije EMP nálož. Občas z nich vypadne šroub. Střely nepřátel se o bedny jen zastaví, takže slouží jako kryt.
-- **EMP nálož:** po chvíli vybuchne, zraní nepřátele v okolí a rozbije bedny v dosahu.
-- **5 předmětů** (vylepšení robota):
+- **EMP nálož:** po chvíli vybuchne, zraní nepřátele v okolí a rozbije bedny v dosahu. Robot má vždy jednu **nabíjecí nálož** – po použití se 8 sekund nabíjí (fialový proužek pod ikonou v horní liště). Nálože sebrané ze země nebo koupené v obchodě jsou navíc a nenabíjejí se. Mezi dvěma náložemi je krátká pauza.
+- **11 předmětů** (vylepšení robota). Přednostně se nabízejí ty, které robot ještě nemá; v hlubokých patrech se můžou opakovat a jejich účinky se sčítají:
 
 | Předmět | Účinek |
 |---|---|
@@ -71,10 +73,20 @@ Nápověda v horní liště se sama přepne podle toho, čím hráč zrovna hraj
 | Přetaktovaný čip | větší poškození, ale robot je pomalejší |
 | Záložní baterie | jeden článek baterie navíc (a doplní všechny) |
 | Zaseknuté relé | každý výstřel je jiný (rychlost, velikost, poškození) |
+| Rychlonabíječka | EMP nálož se nabíjí dvakrát rychleji |
+| Pružinové nohy | robot je rychlejší |
+| Optická čočka | střely letí rychleji a dál |
+| Rozbočovač | trojitá střela, ale pomalejší střelba |
+| Magnet na šrouby | věci na zemi v okolí se přitahují k robotovi |
+| Reaktivní pancíř | při zásahu robot vystřelí kruh 8 střel |
 
-- **Pokladová místnost:** jeden předmět zdarma. **Obchod:** dva předměty za 7 a 10 šroubů a článek baterie za 3 šrouby.
-- **HUD:** články baterie (životy), šrouby, EMP nálože, minimapa, číslo pokusu a ukazatel života bosse.
-- **Menu:** hlavní menu, pauza, obrazovka prohry („Robot zničen“) a výhry („Patro 1 vyčištěno“).
+- **Kde se berou předměty:**
+  - **pokladová místnost** v každém patře – dva předměty zdarma, robot si vybere jeden (druhý zmizí),
+  - **obchod** – tři předměty za 6–11 šroubů, článek baterie za 3 a EMP nálož za 4 šrouby,
+  - **boss** – po poražení nechá předmět zdarma nad poklopem,
+  - **vzácně** z rozbité bedny (3 %) nebo za vyčištění místnosti (4 %).
+- **HUD:** články baterie (životy), šrouby, EMP nálože s proužkem nabíjení, název patra, minimapa, číslo pokusu a ukazatel života bosse.
+- **Menu:** hlavní menu (s nejhlubším dosaženým patrem), pauza a obrazovka prohry („Robot zničen“ s patrem, kam robot došel).
 - **Statistiky** pro ověření hypotéz (viz níže).
 
 ## Jak to funguje
@@ -111,15 +123,16 @@ Každá věc patří do jedné vrstvy a „vidí“ jen některé další vrstvy
 ### Generování patra (`floor_gen.gd`)
 
 1. Začne startovní místností uprostřed mřížky 7 × 7.
-2. Náhodně přidává sousední místnosti, dokud jich není 10. Nová místnost smí sousedit jen s jednou existující, takže nevzniknou kruhy ani shluky.
+2. Náhodně přidává sousední místnosti, dokud jich není 9 + číslo patra (nejvýš 15). Nová místnost smí sousedit jen s jednou existující, takže nevzniknou kruhy ani shluky.
 3. Najde slepé uličky (místnosti s jedněmi dveřmi). Nejvzdálenější od startu (aspoň 3 místnosti daleko) dostane bosse, další dvě se stanou pokladovou místností a obchodem.
-4. Do běžných místností rozmístí bedny a 2–5 nepřátel – čím dál od startu, tím víc. Nepřátelé se nikdy neobjeví hned u dveří.
+4. Do běžných místností rozmístí bedny a nepřátele – čím dál od startu a čím hlubší patro, tím víc (nejvýš 8). Nepřátelé se nikdy neobjeví hned u dveří.
+5. Vybere 6 předmětů pro patro: 2 do pokladu, 3 do obchodu a 1 pro bosse.
 
 Patro je zatím jen slovník (`Dictionary`) s daty. Skutečná místnost se postaví (`room.gd`) až ve chvíli, kdy do ní robot vejde. Co se v ní změní (vyčištění, sebrané věci, rozbité bedny), se zapíše zpátky do dat, takže po návratu vypadá stejně.
 
 ### Průběh hry (`game.gd`)
 
-Hra má čtyři stavy: **TITLE** (hlavní menu) → **PLAYING** (hraje se) ⇄ **PAUSED** (pauza) → **OVER** (prohra nebo výhra). Při průchodu dveřmi obrazovka krátce ztmavne, stará místnost zmizí, postaví se nová a robot se objeví u protějších dveří.
+Hra má čtyři stavy: **TITLE** (hlavní menu) → **PLAYING** (hraje se) ⇄ **PAUSED** (pauza) → **OVER** (robot zničen). Při průchodu dveřmi obrazovka krátce ztmavne, stará místnost zmizí, postaví se nová a robot se objeví u protějších dveří. Poklop za bossem vygeneruje nové patro s vyšším číslem a robota postaví do jeho startovní místnosti.
 
 ## Struktura složky
 
@@ -142,7 +155,7 @@ Hra má čtyři stavy: **TITLE** (hlavní menu) → **PLAYING** (hraje se) ⇄ *
 │   ├── items.gd             seznam předmětů (název, popis, ikona)
 │   ├── hud.gd               horní lišta
 │   ├── minimap.gd           minimapa
-│   ├── menus.gd             hlavní menu, pauza, prohra, výhra
+│   ├── menus.gd             hlavní menu, pauza, prohra
 │   ├── fx.gd                efekty: jiskry, výbuchy, plovoucí text
 │   ├── controls.gd          (autoload) ovládání – klávesnice a ovladač
 │   ├── stats.gd             (autoload) statistiky pro hypotézy
@@ -154,7 +167,7 @@ Hra má čtyři stavy: **TITLE** (hlavní menu) → **PLAYING** (hraje se) ⇄ *
 │       ├── turret.gd        věžička
 │       └── boss_forklift.gd boss Kladivo
 ├── assets/
-│   ├── sprites/             25 obrázků v pixel artu
+│   ├── sprites/             36 obrázků v pixel artu (z toho 5 animací)
 │   └── sfx/                 13 zvukových efektů
 └── screenshoty/             obrázky do tohoto README (Godot je ignoruje díky .gdignore)
 ```
@@ -166,8 +179,12 @@ Soubory `.import` a `.uid` vytváří Godot sám. Patří do gitu a nemají se m
 | Co chci změnit | Kde |
 |---|---|
 | životy a rychlost nepřátel | `scripts/enemies/*.gd` (`hp`, `SPEED` …) |
+| o kolik jsou nepřátelé silnější v dalším patře | `enemy.gd` → `_ready()` |
 | počet nepřátel v místnosti | `floor_gen.gd` → `_fill_normal()` |
-| počet místností | `floor_gen.gd` → `ROOM_COUNT` |
+| počet místností | `floor_gen.gd` → `room_count` v `generate()` |
+| názvy pater | `floor_gen.gd` → `NAMES` |
+| doba nabíjení EMP | `player.gd` → `emp_recharge` |
+| šance na vzácný předmět | `room.gd` → `RARE_ITEM_ROOM`, `RARE_ITEM_CRATE` |
 | životy, rychlost a střelba robota | `player.gd` → `max_cells`, `speed`, `fire_delay`, `damage` |
 | ceny v obchodě | `floor_gen.gd` → `_place_items()` |
 | výdrž beden | `crate.gd` → `MAX_HP` |
@@ -181,26 +198,29 @@ Hra sama zapisuje data, která jsou potřeba k ověření [hypotéz z ideového 
 **Kde data najdu:** `%APPDATA%\SCRAPBOT\` (složku otevře i tlačítko **Složka se statistikami** v pauze).
 
 - `pokusy.csv` – jeden řádek = jeden pokus. Dá se otevřít v Excelu (oddělovač je středník).
-- `stats.cfg` – souhrn: počet všech pokusů, počet výher a pokus, ve kterém byl boss poražen poprvé.
+- `stats.cfg` – souhrn: počet všech pokusů, kolikrát byl poražen boss, pokus, ve kterém byl boss poražen poprvé, a nejhlubší patro.
+- `pokusy_v01.csv` – data z verze 0.1, pokud nějaká byla. Nová verze má v CSV dva sloupce navíc, proto starý soubor odloží a začne nový.
 
 | Sloupec v `pokusy.csv` | Význam |
 |---|---|
 | `datum` | kdy pokus skončil |
 | `pokus` | pořadí pokusu na tomto počítači |
 | `pokus_od_spusteni` | pořadí pokusu od posledního spuštění hry |
-| `vysledek` | `vyhra`, `smrt` nebo `vzdal` (nový pokus / odchod do menu / zavření okna) |
+| `vysledek` | `smrt` nebo `vzdal` (nový pokus / odchod do menu / zavření okna) |
 | `vycistene_mistnosti` | kolik místností hráč vyčistil |
 | `dosel_k_bossovi` | jestli hráč došel až k bossovi |
 | `cas_s` | délka pokusu v sekundách |
 | `predmety` | sebrané předměty |
+| `patro` | do kterého patra robot došel |
+| `porazeni_bossove` | kolikrát v pokusu porazil bosse |
 
 - **Hypotéza 1** (aspoň 3 pokusy za jedno hraní): nejvyšší hodnota `pokus_od_spusteni` při každém hraní.
-- **Hypotéza 2** (boss poražený nejpozději ve 3. pokusu): hodnota `pokus` u prvního řádku s výsledkem `vyhra`.
+- **Hypotéza 2** (boss poražený nejpozději ve 3. pokusu): hodnota `pokus` u prvního řádku, kde je `porazeni_bossove` aspoň 1.
 
 > **Tip pro testování:** sloupec `pokus` počítá všechny pokusy na daném počítači. Když se u jednoho počítače vystřídá víc testerů, je potřeba před každým novým testerem složku `%APPDATA%\SCRAPBOT\` přejmenovat (nebo ji uschovat jinam), aby počítání začínalo znovu od 1.
 
 ## Známá omezení prototypu
 
-- Jen jedno patro. Po poražení Kladiva a vstupu do poklopu hra skončí obrazovkou výhry.
+- Ve všech patrech je stejný boss (Kladivo, jen silnější) a stejná grafika – názvy pater se mění, vzhled zatím ne.
 - Zatím bez hudby, jen zvukové efekty.
 - Grafika a zvuky jsou prototypové, vygenerované skripty (viz [03 – Assety](../03-assety/README.md)).

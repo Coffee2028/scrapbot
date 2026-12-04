@@ -27,4 +27,63 @@ const ALL := {
 		"desc": "Každý výstřel je jiný",
 		"icon": preload("res://assets/sprites/item_relay.png"),
 	},
+	# --- verze 0.2 ---
+	"charger": {
+		"name": "Rychlonabíječka",
+		"desc": "EMP nálož se nabíjí dvakrát rychleji",
+		"icon": preload("res://assets/sprites/item_charger.png"),
+	},
+	"spring": {
+		"name": "Pružinové nohy",
+		"desc": "Robot je rychlejší",
+		"icon": preload("res://assets/sprites/item_spring.png"),
+	},
+	"lens": {
+		"name": "Optická čočka",
+		"desc": "Střely letí rychleji a dál",
+		"icon": preload("res://assets/sprites/item_lens.png"),
+	},
+	"splitter": {
+		"name": "Rozbočovač",
+		"desc": "Trojitá střela, ale pomalejší střelba",
+		"icon": preload("res://assets/sprites/item_splitter.png"),
+	},
+	"magnet": {
+		"name": "Magnet na šrouby",
+		"desc": "Věci na zemi se přitahují k robotovi",
+		"icon": preload("res://assets/sprites/item_magnet.png"),
+	},
+	"armor": {
+		"name": "Reaktivní pancíř",
+		"desc": "Při zásahu robot vystřelí kruh střel",
+		"icon": preload("res://assets/sprites/item_armor.png"),
+	},
 }
+
+
+## Vybere `count` různých předmětů. Přednost mají ty, které robot ještě nemá.
+## Když dojdou (v hlubokých patrech), přidají se i ty, které už má.
+static func pick(count: int, owned: Array, rng: RandomNumberGenerator) -> Array:
+	var fresh := []
+	var seen := []
+	for id in ALL:
+		if id in owned:
+			seen.append(id)
+		else:
+			fresh.append(id)
+	var order := _shuffled(fresh, rng) + _shuffled(seen, rng)
+	var out := []
+	for i in count:
+		out.append(order[i % order.size()])
+	return out
+
+
+## Zamíchání se semínkem patra (Array.shuffle() by semínko ignorovalo).
+static func _shuffled(arr: Array, rng: RandomNumberGenerator) -> Array:
+	var a := arr.duplicate()
+	for i in range(a.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp = a[i]
+		a[i] = a[j]
+		a[j] = tmp
+	return a
