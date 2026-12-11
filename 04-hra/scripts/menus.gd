@@ -104,7 +104,7 @@ func show_title() -> void:
 		info += "   ·   " + tr("Nejlepší známka: %s") % Stats.GRADES[Stats.records["grade"]]
 	_text(box, info, 6, Color(0.5, 0.55, 0.62))
 	_text(box, Controls.hint(), 6, Color(0.5, 0.55, 0.62))
-	_footer(tr("Prototyp") + " v0.4  ·  4ITE PHR  ·  Jakub Steinz (Coffee2028)")
+	_footer(tr("Prototyp") + " v0.5  ·  4ITE PHR  ·  Jakub Steinz (Coffee2028)")
 	play.grab_focus()
 
 
@@ -308,7 +308,8 @@ func show_settings(focus := 0) -> void:
 	var rows: Array[Control] = []
 	rows.append(_setting(box, rows.size(), "JAZYK", "ČEŠTINA" if Settings.language == "cs" else "ENGLISH",
 		func(): Settings.set_value("language", "en" if Settings.language == "cs" else "cs")))
-	rows.append(_volume_row(box))
+	rows.append(_volume_row(box, "volume", "HLASITOST"))
+	rows.append(_volume_row(box, "music", "HUDBA"))
 	rows.append(_setting(box, rows.size(), "CELÁ OBRAZOVKA", _on_off(Settings.fullscreen),
 		func(): Settings.set_value("fullscreen", not Settings.fullscreen)))
 	rows.append(_setting(box, rows.size(), "VELIKOST OKNA", "%d×" % Settings.window_scale,
@@ -323,10 +324,16 @@ func show_settings(focus := 0) -> void:
 		func():
 			Settings.set_value("pad_layout", "sticks" if Settings.pad_layout == "isaac" else "isaac")
 			Controls.rebuild()))
-	var controls := _button(box, "OVLÁDÁNÍ", Signal())
+	var pair := HBoxContainer.new()                     # dvě tlačítka vedle sebe, ať se vše vejde
+	pair.alignment = BoxContainer.ALIGNMENT_CENTER
+	pair.add_theme_constant_override("separation", 4)
+	box.add_child(pair)
+	var controls := _button(pair, "OVLÁDÁNÍ", Signal())
+	controls.custom_minimum_size.x = 93
 	controls.pressed.connect(show_controls)
 	rows.append(controls)
-	var back := _button(box, "ZPĚT", Signal())
+	var back := _button(pair, "ZPĚT", Signal())
+	back.custom_minimum_size.x = 93
 	back.pressed.connect(func(): _back.call())
 	rows.append(back)
 	rows[clampi(focus, 0, rows.size() - 1)].grab_focus()
@@ -347,22 +354,23 @@ func _setting(box: Control, index: int, label: String, value: String, change: Ca
 
 
 ## Hlasitost: posuvník (šipky / D-pad doleva a doprava, nebo myš).
-func _volume_row(box: Control) -> Control:
+## Řádek s posuvníkem hlasitosti (key = "volume" nebo "music").
+func _volume_row(box: Control, key: String, title: String) -> Control:
 	var row := HBoxContainer.new()
 	row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var label := Label.new()
 	label.custom_minimum_size = Vector2(96, 0)
 	label.label_settings = Fx.small_text(Color(0.85, 0.88, 0.93))
-	label.text = "%s: %d %%" % [tr("HLASITOST"), roundi(Settings.volume * 100)]
+	label.text = "%s: %d %%" % [tr(title), roundi(Settings.get(key) * 100)]
 	var slider := HSlider.new()
 	slider.min_value = 0.0
 	slider.max_value = 1.0
 	slider.step = 0.1
-	slider.value = Settings.volume
+	slider.value = Settings.get(key)
 	slider.custom_minimum_size = Vector2(90, 14)
 	slider.value_changed.connect(func(v: float):
-		Settings.set_value("volume", v)
-		label.text = "%s: %d %%" % [tr("HLASITOST"), roundi(v * 100)]
+		Settings.set_value(key, v)
+		label.text = "%s: %d %%" % [tr(title), roundi(v * 100)]
 		Sfx.play("blip"))
 	row.add_child(label)
 	row.add_child(slider)
@@ -374,7 +382,7 @@ func _volume_row(box: Control) -> Control:
 
 func show_controls(focus := 0) -> void:
 	var box := _new_screen(Color(0.03, 0.035, 0.05, 0.94))
-	_back = show_settings.bind(8)          # zpátky na řádek OVLÁDÁNÍ (devátý řádek nastavení)
+	_back = show_settings.bind(9)          # zpátky na řádek OVLÁDÁNÍ (desátý řádek nastavení)
 	_text(box, "OVLÁDÁNÍ", 10, TURQUOISE)
 	var grid := GridContainer.new()
 	grid.columns = 3

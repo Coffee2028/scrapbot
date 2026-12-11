@@ -2,7 +2,7 @@
 
 [← Zpět na hlavní stránku](../README.md)
 
-**Stav:** prototypové assety pro verzi 0.4.
+**Stav:** prototypové assety pro verzi 0.5.
 
 Všechny obrázky a zvuky v prototypu jsou vlastní. Nejsou stažené odjinud – vytvářejí je dva skripty v Pythonu ve složce [`nastroje/`](nastroje). Proto nejsou potřeba žádné licence třetích stran a assety spadají pod [MIT licenci](../LICENSE) projektu.
 
@@ -43,6 +43,7 @@ Základní dlaždice má 16 × 16 px. Hra běží v rozlišení 384 × 216 px a 
 | `floor.png`, `wall.png`, `crate.png` | 16 × 16 | podlaha, zeď, bedna |
 | `crate_cracked.png` | 16 × 16 | naštípnutá bedna (po prvním zásahu) |
 | `door_open.png`, `door_closed.png` | 16 × 16 | dveře (kreslené pro horní stěnu, hra je otáčí) |
+| `door_boss_open.png`, `door_boss_closed.png` | 16 × 16 | dveře do místnosti s bossem (rez, lebka, červené pruhy) |
 | `hatch.png` | 16 × 16 | poklop do dalšího patra |
 | `pedestal.png` | 16 × 16 | podstavec pro předmět |
 | `pickup_battery.png`, `pickup_screw.png`, `pickup_emp.png` | 8–12 px | věci na zemi |
@@ -96,6 +97,18 @@ Krátké retro zvuky (16bitové mono WAV, 22 050 Hz) složené z obdélníkové 
 | `record.wav` | nový rekord |
 | `shield.wav` | střela se odrazí od štítu |
 
+### Hudba
+
+Pět smyček, které hra přehrává dokola (asi 20 s, 8 taktů). Skládá je `make_sfx.py` malým „sekvencerem“: každý takt má akord, z něj se hraje basa na osminách, arpeggio na šestnáctinách a bicí (kopák, hi-hat, u bosse i virbl).
+
+| Soubor | Kde hraje | Tempo a nálada |
+|---|---|---|
+| `music_sklad.wav` | Sklad a hlavní menu | 96 BPM, klidná, moll |
+| `music_lakovna.wav` | Lakovna | 108 BPM, jasnější, tenký zvuk |
+| `music_slevarna.wav` | Slévárna | 88 BPM, těžká a nízká |
+| `music_jadro.wav` | Jádro | 116 BPM, tajemná |
+| `music_boss.wav` | souboj s bossem | 150 BPM, rychlé bicí |
+
 ## Jak assety znovu vygenerovat
 
 Potřeba je Python 3 a knihovny Pillow a NumPy:
@@ -111,5 +124,4 @@ Každý obrázek je v `make_sprites.py` zapsaný jako mřížka znaků a každý
 
 ## Co přijde později
 
-- hudba (klidná ve skladu, rychlejší v souboji s bossem),
 - výbuchy jako sprity.

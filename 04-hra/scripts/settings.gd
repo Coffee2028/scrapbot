@@ -6,11 +6,12 @@ signal changed
 
 const PATH := "user://settings.cfg"
 const BASE_SIZE := Vector2i(384, 216)
-const KEYS := ["language", "volume", "fullscreen", "window_scale", "shake", "free_aim", "vibration",
+const KEYS := ["language", "volume", "music", "fullscreen", "window_scale", "shake", "free_aim", "vibration",
 	"pad_layout", "bindings"]
 
 var language := ""           # "cs" nebo "en" (prázdné = podle jazyka systému)
-var volume := 0.8            # 0..1
+var volume := 0.8            # celková hlasitost 0..1
+var music := 0.6             # hlasitost hudby 0..1
 var fullscreen := false
 var window_scale := 3        # okno 2×, 3× nebo 4× větší než hra
 var shake := true            # otřesy obrazovky
@@ -23,6 +24,13 @@ var bindings := {}           # přemapované ovládání: {"akce": {"keys": [...
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Lang.setup()
+	# zvukové sběrnice: efekty a hudba mají vlastní hlasitost, obě jdou do hlavní (Master)
+	for bus in ["SFX", "Music"]:
+		if AudioServer.get_bus_index(bus) == -1:
+			AudioServer.add_bus()
+			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
+			AudioServer.set_bus_send(AudioServer.bus_count - 1, "Master")
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("SFX"), -4.0)    # efekty o kus tišší
 	var cfg := ConfigFile.new()
 	if cfg.load(PATH) == OK:
 		for key in KEYS:
@@ -41,8 +49,8 @@ func set_value(key: String, value) -> void:
 
 func apply() -> void:
 	TranslationServer.set_locale(language)
-	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volume, 0.0001)))
-	AudioServer.set_bus_mute(0, volume <= 0.0)
+	_set_volume(0, volume)
+	_set_volume(AudioServer.get_bus_index("Music"), music)
 	if fullscreen:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	else:
@@ -55,6 +63,13 @@ func apply() -> void:
 			DisplayServer.window_set_position(DisplayServer.screen_get_position(screen)
 				+ (DisplayServer.screen_get_size(screen) - size) / 2)
 	changed.emit()
+
+
+## Posuvník 0..1 → decibely. Na druhou, aby nízká hlasitost byla opravdu tichá
+## (ucho slyší hlasitost „logaritmicky“, 30 % na posuvníku tak zní jako 30 %).
+func _set_volume(bus: int, value: float) -> void:
+	AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(value * value, 0.0001)))
+	AudioServer.set_bus_mute(bus, value <= 0.0)
 
 
 func save() -> void:

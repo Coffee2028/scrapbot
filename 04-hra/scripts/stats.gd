@@ -18,7 +18,7 @@ const LIMITS := {
 	"kills": [15, 35, 70, 120],
 	"damage": [40, 120, 300, 600],
 	"dps": [3.5, 5.0, 8.0, 12.0],
-	"accuracy": [40, 55, 70, 85],
+	"accuracy": [25, 35, 45, 60],          # střely letí přes celou místnost, 100 % je nereálné
 }
 const DPS_WINDOW_MS := 2000      # DPS = poškození za poslední 2 sekundy / 2
 

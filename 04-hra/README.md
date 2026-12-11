@@ -6,7 +6,7 @@ Hratelný prototyp SCRAPBOTu v Godotu 4. Patra se náhodně generují a jdou don
 
 | | |
 |---|---|
-| **Verze** | 0.4.0 (prototyp) |
+| **Verze** | 0.5.0 (prototyp) |
 | **Jazyky** | čeština, angličtina (přepíná se v Nastavení) |
 | **Engine** | Godot 4.7.2 (Standard), GDScript, renderer Compatibility |
 | **Rozlišení** | 384 × 216 px (pixel art), okno 1152 × 648, **F11** = celá obrazovka |
@@ -49,7 +49,7 @@ Při prvním otevření Godot chvíli importuje obrázky a zvuky. Vytvoří si p
 | Celá obrazovka | F11 | – |
 
 - Nápověda v horní liště se sama přepne podle toho, čím hráč zrovna hraje (klávesnice / ovladač).
-- Na ovladači se míří **pravou páčkou do všech směrů** (volné míření, jde vypnout v Nastavení). Na klávesnici a tlačítky Y/A/X/B se střílí do 4 stran jako v Isaacovi. Pohyb levou páčkou je plynulý: čím víc páčku vychýlíš, tím rychleji robot jede.
+- Na ovladači se míří **pravou páčkou do všech směrů** (volné míření, jde vypnout v Nastavení). Na klávesnici a tlačítky Y/A/X/B se střílí do 8 směrů: jedna šipka = rovně, dvě šipky naráz (třeba nahoru + doprava) = šikmo. Pohyb levou páčkou je plynulý: čím víc páčku vychýlíš, tím rychleji robot jede.
 - Při zásahu a po poražení bosse ovladač zavibruje (jde vypnout).
 - **Rozložení ovladače** (Nastavení): **Isaac** – střílí pravá páčka i Y/A/X/B, LB = EMP, RB = vzít / koupit; **Páčky** – střílí jen pravá páčka, A = vzít / koupit, B = EMP (LB / RB fungují taky).
 - Klávesy i tlačítka ovladače jde **přemapovat** v Nastavení → Ovládání (vyber akci a stiskni novou klávesu / tlačítko). Směry páček zůstávají pevné.
@@ -61,7 +61,8 @@ Hlavní menu i pauza mají tlačítko **Nastavení**. Ukládá se do `%APPDATA%\
 | Nastavení | Možnosti |
 |---|---|
 | Jazyk | čeština / angličtina (napoprvé podle jazyka Windows) |
-| Hlasitost | 0–100 % |
+| Hlasitost | 0–100 % (celková; efekty jsou proti hudbě o kus tišší) |
+| Hudba | 0–100 % |
 | Celá obrazovka | zap / vyp (stejně jako F11) |
 | Velikost okna | 2×, 3×, 4× (768 × 432 až 1536 × 864) |
 | Otřesy obrazovky | zap / vyp – pro hráče, kterým otřesy vadí |
@@ -84,7 +85,7 @@ Hlavní menu i pauza mají tlačítko **Nastavení**. Ukládá se do `%APPDATA%\
 
   Od 5. patra (druhé kolo) se v každém patře můžou objevit všichni nepřátelé.
 - **Čím hlouběji, tím těžší:** nepřátelé i boss mají v každém dalším patře o 30 % víc životů a jsou o 8 % rychlejší (nejvýš o 60 %), každé druhé patro je v místnosti o nepřítele víc. Od 3. patra přibývají **elitní nepřátelé** (zlatý nádech, dvojnásobek životů, vždy nechají šroub navíc) – na 3. patře 6 %, každé další o 6 % víc, nejvýš 40 %. V druhém kole pater jsou bossové **MK.II** (rychlejší útoky a víc střel naráz), ve třetím MK.III atd. Robot si mezi patry nechává životy, šrouby i předměty. Pokus končí až zničením robota.
-- **Zavřené dveře** – dokud robot nezničí všechny nepřátele v místnosti, nedostane se ven. U otevřených dveří robota jemně navede do středu průchodu, aby se nezasekl o roh zdi.
+- **Zavřené dveře** – dokud robot nezničí všechny nepřátele v místnosti, nedostane se ven. Dveře do místnosti s bossem jsou rezavé s lebkou a červenými pruhy, aby hráč věděl, co ho čeká. U otevřených dveří robota jemně navede do středu průchodu, aby se nezasekl o roh zdi.
 - **9 druhů nepřátel a 4 bossové** (životy rostou o 30 % za patro):
 
 | Nepřítel | Patro | Životy | Chování |
@@ -109,7 +110,7 @@ Hlavní menu i pauza mají tlačítko **Nastavení**. Ukládá se do `%APPDATA%\
 - **Věci na zemi:** článek baterie (+1 život), šroub (peníze), EMP nálož (nálož navíc).
 - **Bedny:** robot je rozstřílí (dva obyčejné zásahy, po prvním praskne) nebo rozbije EMP nálož. Občas z nich vypadne šroub. Střely nepřátel se o bedny jen zastaví, takže slouží jako kryt.
 - **EMP nálož:** po chvíli vybuchne, zraní nepřátele v okolí a rozbije bedny v dosahu. Robot má vždy jednu **nabíjecí nálož** – po použití se 8 sekund nabíjí (fialový proužek pod ikonou v horní liště). Nálože sebrané ze země nebo koupené v obchodě jsou navíc a nenabíjejí se. Mezi dvěma náložemi je krátká pauza.
-- **11 předmětů** (vylepšení robota). Přednostně se nabízejí ty, které robot ještě nemá; v hlubokých patrech se můžou opakovat a jejich účinky se sčítají:
+- **11 předmětů** (vylepšení robota). Přednostně se nabízejí ty, které robot ještě nemá; v hlubokých patrech se můžou opakovat a jejich účinky se sčítají, ale stejný předmět se nabídne potřetí jen tehdy, když už není z čeho vybírat:
 
 | Předmět | Účinek |
 |---|---|
@@ -127,9 +128,9 @@ Hlavní menu i pauza mají tlačítko **Nastavení**. Ukládá se do `%APPDATA%\
 
 - **Kde se berou předměty:**
   - **pokladová místnost** v každém patře – dva předměty zdarma, robot si vybere jeden (druhý zmizí),
-  - **obchod** – tři předměty za 6–11 šroubů, článek baterie za 3 a EMP nálož za 4 šrouby,
+  - **obchod** – tři předměty za 6–11 šroubů (každé další patro o 2 šrouby dráž, nejvýš o 10), článek baterie za 3 a EMP nálož za 4 šrouby,
   - **boss** – po poražení nechá předmět zdarma nad poklopem,
-  - **vzácně** z rozbité bedny (3 %) nebo za vyčištění místnosti (4 %).
+  - **vzácně** z rozbité bedny (1,5 %) nebo za vyčištění místnosti (2 %).
 - **HUD:** články baterie (životy), šrouby, EMP nálože s proužkem nabíjení, název patra, minimapa, **živé statistiky** (kolik nepřátel robot zničil a jeho aktuální DPS) a ukazatel života bosse s jeho jménem.
 - **Menu:** hlavní menu (s počtem pokusů a nejlepší známkou), pauza, obrazovka prohry a **Rekordy**.
 - **Známky za pokus:** po zničení robota se postupně odhalí výsledky pokusu a ke každému známka **S / A / B / C / D**, nakonec velká celková známka (průměr). Když hráč překoná svůj rekord, u hodnoty svítí **REKORD!** a zahraje fanfárka.
@@ -140,10 +141,12 @@ Hlavní menu i pauza mají tlačítko **Nastavení**. Ukládá se do `%APPDATA%\
 | Zničeno nepřátel | 15 | 35 | 70 | 120 |
 | Poškození | 40 | 120 | 300 | 600 |
 | Nejvyšší DPS (poškození za sekundu, počítané za poslední 2 s) | 3,5 | 5 | 8 | 12 |
-| Přesnost (kolik % střel trefí nepřítele) | 40 % | 55 % | 70 % | 85 % |
+| Přesnost (kolik % střel trefí nepřítele) | 25 % | 35 % | 45 % | 60 % |
 
 - **Rekordy** (tlačítko v hlavním menu): nejlepší pokus (nejhlubší patro, nejvíc zničených nepřátel, poškození, nejvyšší DPS, přesnost, nejdelší pokus, nejlepší známka) a součty za všechny pokusy (pokusy, zničení nepřátelé, poškození, poražení bossové, čas ve hře). Přesnost se do rekordů počítá až od 30 výstřelů v pokusu.
 - **Pohodlí:** když robot stojí u podstavce, ukáže se název a účinek předmětu. Předměty a zboží v obchodě se berou až tlačítkem **Vzít / koupit** (F / RB), takže je hráč omylem nekoupí, když jde kolem. Šrouby, baterie a nálože zdarma robot sebere, když přes ně projde. Nad zasaženým nepřítelem vyskočí číslo poškození. Pauza ukazuje ikony všech předmětů, patro a šrouby.
+- **Hudba:** každé patro má vlastní smyčku, souboj s bossem rychlejší. Když boss padne, zmizí všechny jeho střely.
+- **Nápověda ke Štítovému dronu:** když se střela poprvé odrazí od štítu, objeví se rada, jak ho porazit.
 - **Statistiky** pro ověření hypotéz (viz níže).
 
 ## Jak to funguje
@@ -249,8 +252,8 @@ Hra má čtyři stavy: **TITLE** (hlavní menu) → **PLAYING** (hraje se) ⇄ *
 │       ├── boss_furnace.gd  boss Pec
 │       └── boss_core.gd     boss Jádro
 ├── assets/
-│   ├── sprites/             58 obrázků v pixel artu (z toho 14 animací)
-│   └── sfx/                 20 zvukových efektů
+│   ├── sprites/             60 obrázků v pixel artu (z toho 14 animací)
+│   └── sfx/                 20 zvukových efektů a 5 hudebních smyček (music_*.wav)
 └── screenshoty/             obrázky do tohoto README (Godot je ignoruje díky .gdignore)
 ```
 
@@ -275,6 +278,7 @@ Soubory `.import` a `.uid` vytváří Godot sám. Patří do gitu a nemají se m
 | ceny v obchodě | `floor_gen.gd` → `_place_items()` |
 | výdrž beden | `crate.gd` → `MAX_HP` |
 | šance na šroub z bedny | `room.gd` → `break_crate()` |
+| kolikrát se smí nabídnout stejný předmět | `items.gd` → `MAX_COPIES` |
 | nový předmět | záznam v `items.gd` + účinek v `player.gd` → `apply_item()` + ikona v `assets/sprites/` + anglický název a popis v `lang.gd` |
 | nový text v menu | česky v kódu + překlad do `lang.gd` → `EN` |
 | výchozí klávesy a tlačítka | `controls.gd` → `DEFAULTS` |
@@ -314,5 +318,4 @@ Hra sama zapisuje data, která jsou potřeba k ověření [hypotéz z ideového 
 
 ## Známá omezení prototypu
 
-- Zatím bez hudby, jen zvukové efekty.
 - Grafika a zvuky jsou prototypové, vygenerované skripty (viz [03 – Assety](../03-assety/README.md)).

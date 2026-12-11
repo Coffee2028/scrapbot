@@ -94,7 +94,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 	# animace: při chůzi střídá nohy (každý poskok jiná), když stojí, občas mrkne
-	sprite.position.y = -absf(sin(_t * 14.0)) * 1.5 if move != Vector2.ZERO else 0.0
+	sprite.position.y = -absf(sin(_t * 14.0)) * 0.5 if move != Vector2.ZERO else 0.0
 	if move != Vector2.ZERO:
 		sprite.frame = 2 + int(_t * 14.0 / PI) % 2
 	else:
@@ -137,9 +137,9 @@ func _aim_direction() -> Vector2:
 		return Vector2.ZERO
 	if Settings.free_aim and Controls.using_pad:
 		return v.normalized()
-	if absf(v.x) >= absf(v.y):
-		return Vector2(signf(v.x), 0)
-	return Vector2(0, signf(v.y))
+	# šipky / tlačítka: 8 směrů – dvě šipky naráz (třeba nahoru + doprava) střílí šikmo
+	var d := Vector2(signf(v.x) if absf(v.x) > 0.3 else 0.0, signf(v.y) if absf(v.y) > 0.3 else 0.0)
+	return d.normalized()
 
 
 func _shoot(dir: Vector2) -> void:

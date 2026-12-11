@@ -22,6 +22,8 @@ const DOOR_ROTATION := {
 
 const T_DOOR_OPEN := preload("res://assets/sprites/door_open.png")
 const T_DOOR_CLOSED := preload("res://assets/sprites/door_closed.png")
+const T_BOSS_OPEN := preload("res://assets/sprites/door_boss_open.png")
+const T_BOSS_CLOSED := preload("res://assets/sprites/door_boss_closed.png")
 const T_HATCH := preload("res://assets/sprites/hatch.png")
 
 const ENEMIES := {
@@ -38,8 +40,8 @@ const ENEMIES := {
 const PICKUP := preload("res://scripts/pickup.gd")
 const PEDESTAL := preload("res://scripts/item_pedestal.gd")
 const CRATE := preload("res://scripts/crate.gd")
-const RARE_ITEM_ROOM := 0.04     # šance na předmět za vyčištění místnosti
-const RARE_ITEM_CRATE := 0.03    # šance na předmět z rozbité bedny
+const RARE_ITEM_ROOM := 0.02     # šance na předmět za vyčištění místnosti
+const RARE_ITEM_CRATE := 0.015   # šance na předmět z rozbité bedny
 
 var data: Dictionary
 var theme: Dictionary      # vzhled patra (floor_theme.gd)
@@ -257,7 +259,10 @@ func door_offset(body_pos: Vector2, move: Vector2) -> Vector2:
 func _set_doors(open: bool, with_sound: bool) -> void:
 	doors_open = open
 	for dir in _door_sprites:
-		_door_sprites[dir].texture = T_DOOR_OPEN if open else T_DOOR_CLOSED
+		if dir in data.get("boss_doors", []):          # dveře k bossovi: červené pruhy a lebka
+			_door_sprites[dir].texture = T_BOSS_OPEN if open else T_BOSS_CLOSED
+		else:
+			_door_sprites[dir].texture = T_DOOR_OPEN if open else T_DOOR_CLOSED
 		_door_blockers[dir].set_deferred("disabled", open)
 	if with_sound:
 		Sfx.play("door")

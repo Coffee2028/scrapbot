@@ -28,6 +28,7 @@ func setup(start: Vector2, target: Vector2, tex: Texture2D, flight_time := 0.9) 
 
 func _ready() -> void:
 	z_index = 4
+	add_to_group("lobs")
 	_sprite = Sprite2D.new()
 	_sprite.texture = bullet_tex
 	_sprite.scale = Vector2(2, 2)

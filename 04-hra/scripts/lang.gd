@@ -68,6 +68,8 @@ const EN := {
 	"Poražení bossové": "Bosses defeated",
 	"Čas ve hře": "Time played",
 	"Nejlepší známka: %s": "Best grade: %s",
+	"HUDBA": "MUSIC",
+	"Štít! Obejdi ho a střílej z boku, nebo použij EMP.": "Shield! Go around it and shoot from the side, or use an EMP.",
 	"Málo šroubů": "Not enough screws",
 	"Baterie je plná": "Battery is full",
 	"PATRO %d · %s": "FLOOR %d · %s",

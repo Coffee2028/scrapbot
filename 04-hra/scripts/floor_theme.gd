@@ -6,6 +6,7 @@ class_name FloorTheme
 const ALL := [
 	{
 		"name": "SKLAD",
+		"music": "sklad",
 		"intro": "Zaprášené regály a staré vozíky.",
 		"floor": preload("res://assets/sprites/floor.png"),
 		"wall": preload("res://assets/sprites/wall.png"),
@@ -20,6 +21,7 @@ const ALL := [
 	},
 	{
 		"name": "LAKOVNA",
+		"music": "lakovna",
 		"intro": "Pozor na mokrou barvu – zpomaluje.",
 		"floor": preload("res://assets/sprites/floor_lakovna.png"),
 		"wall": preload("res://assets/sprites/wall_lakovna.png"),
@@ -32,6 +34,7 @@ const ALL := [
 	},
 	{
 		"name": "SLÉVÁRNA",
+		"music": "slevarna",
 		"intro": "Roztavený kov a žár pecí.",
 		"floor": preload("res://assets/sprites/floor_slevarna.png"),
 		"wall": preload("res://assets/sprites/wall_slevarna.png"),
@@ -44,6 +47,7 @@ const ALL := [
 	},
 	{
 		"name": "JÁDRO",
+		"music": "jadro",
 		"intro": "Srdce továrny. Jádro už o tobě ví.",
 		"floor": preload("res://assets/sprites/floor_jadro.png"),
 		"wall": preload("res://assets/sprites/wall_jadro.png"),

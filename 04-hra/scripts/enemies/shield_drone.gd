@@ -45,7 +45,12 @@ func think(delta: float) -> void:
 func hit(damage: float, from_dir := Vector2.ZERO, pierce := false) -> void:
 	if not pierce and from_dir.dot(facing) < -0.45:     # střela letí proti štítu
 		Sfx.play("shield", -4.0)
-		Fx.sparks(get_parent(), position + facing * 7.0, "white", 4, 50.0)
+		Fx.sparks(get_parent(), position + facing * 7.0, "white", 8, 70.0)
+		_flash = 0.06                                   # štít blikne
+		var game: Node = room.game if room else null
+		if game and not game.shield_hint:               # poprvé v pokusu: nápověda
+			game.shield_hint = true
+			game.hud.show_banner("Štít! Obejdi ho a střílej z boku, nebo použij EMP.", 3.0)
 		knockback += from_dir * 25.0
 		return
 	super.hit(damage, from_dir, pierce)

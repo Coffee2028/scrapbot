@@ -49,7 +49,8 @@ func think(delta: float) -> void:
 				mode = Mode.CHARGE
 				timer = 1.6
 		Mode.CHARGE:
-			velocity = charge_dir * 175.0 * speed_mul
+			# nájezd je rychlý, ale ne nefér: v hlubších patrech zrychlí jen trochu
+			velocity = charge_dir * 140.0 * minf(speed_mul, 1.25) * minf(level_speed, 1.2) / level_speed
 			if get_slide_collision_count() > 0 or timer <= 0.0:
 				_crash()
 		Mode.STUNNED:
@@ -70,7 +71,7 @@ func think(delta: float) -> void:
 
 func _start_warn() -> void:
 	mode = Mode.WARN
-	timer = 0.7
+	timer = 0.9
 	Sfx.play("boss_charge")
 
 

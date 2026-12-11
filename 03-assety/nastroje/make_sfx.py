@@ -148,4 +148,72 @@ save('record', s * env(len(s), release=0.3), 0.25)
 s = square(slide(2200, 1800, 0.06), 0.06, 0.15)
 save('shield', s * env(len(s), release=1.5), 0.2)
 
+# ---------- verze 0.5: hudba (smyčky, které hra přehrává dokola) ----------
+# Malý „sekvencer“: akordy → basa na osminách, arpeggio na šestnáctinách, bicí.
+NOTE = {n: i for i, n in enumerate(['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'])}
+
+
+def hz(name, octave):
+    return 440.0 * 2 ** ((NOTE[name] + 12 * (octave + 1) - 69) / 12)
+
+
+def tone(freq, sec, duty=0.5, vol=1.0, release=1.0):
+    s = square(freq, sec, duty)
+    return s * env(len(s), attack=0.003, release=release) * vol
+
+
+def kick(sec):
+    x = t(sec)
+    return np.sin(2 * np.pi * np.cumsum(np.geomspace(160, 45, len(x))) / RATE) * env(len(x), release=0.6)
+
+
+def hat(sec):
+    n = noise(sec)
+    return (n - np.convolve(n, np.ones(3) / 3, mode='same')) * env(len(n), release=2.0)
+
+
+def snare(sec):
+    return noise(sec) * env(int(RATE * sec), release=1.2) * 0.7
+
+
+def song(name, bpm, chords, lead_octave=5, duty=0.25, drums='calm', vol=0.5):
+    """chords = seznam akordů po taktech, akord = (tónika, [intervaly v půltónech])."""
+    step = 60.0 / bpm / 4                     # délka šestnáctiny
+    n_step = int(RATE * step)
+    total = n_step * 16 * len(chords)
+    out = np.zeros(total + RATE)
+    def put(sig, at):
+        out[at:at + len(sig)] += sig
+    for bar, (root, ints) in enumerate(chords):
+        base = bar * 16 * n_step
+        r = hz(root, 2)
+        for i in range(16):
+            at = base + i * n_step
+            if i % 2 == 0:                                     # basa
+                put(tone(r * (2 if i % 8 == 6 else 1), step * 1.8, 0.5, 0.35, 0.8), at)
+            f = hz(root, lead_octave) * 2 ** (ints[i % len(ints)] / 12)
+            put(tone(f, step * 0.9, duty, 0.16, 1.5), at)      # arpeggio
+            if drums == 'calm':
+                if i in (0, 8):
+                    put(kick(0.15) * 0.5, at)
+                if i % 4 == 2:
+                    put(hat(0.04) * 0.12, at)
+            else:                                              # boss: rychlé bicí
+                if i % 4 == 0:
+                    put(kick(0.15) * 0.6, at)
+                if i % 8 == 4:
+                    put(snare(0.12) * 0.35, at)
+                if i % 2 == 1:
+                    put(hat(0.03) * 0.15, at)
+    out = out[:total]
+    save(name, out / max(1e-6, np.abs(out).max()), vol)
+
+
+m, M = [0, 3, 7, 12], [0, 4, 7, 12]
+song('music_sklad', 96, [('A', m), ('F', M), ('C', M), ('G', M)] * 2)
+song('music_lakovna', 108, [('D', [0, 4, 7, 11]), ('G', [0, 4, 7, 9]), ('E', m), ('A', [0, 3, 7, 10])] * 2, duty=0.125)
+song('music_slevarna', 88, [('E', m), ('E', [0, 3, 6, 12]), ('C', M), ('B', [0, 4, 7, 10])] * 2, lead_octave=4, duty=0.5)
+song('music_jadro', 116, [('F#', m), ('D', M), ('A', M), ('E', [0, 2, 7, 12])] * 2, lead_octave=5, duty=0.125)
+song('music_boss', 150, [('A', m), ('A', m), ('F', M), ('G', [0, 4, 7, 10])] * 2, lead_octave=5, duty=0.25, drums='boss')
+
 print('zvuků:', len(list(OUT.glob('*.wav'))))

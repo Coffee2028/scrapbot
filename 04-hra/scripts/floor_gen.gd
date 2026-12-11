@@ -77,6 +77,13 @@ static func generate(rng: RandomNumberGenerator, level := 1, owned: Array = []) 
 				_fill_normal(room, rng)
 			_add_decor(room, rng)
 		_place_items(rooms, dead_ends[0], dead_ends[1], dead_ends[2], rng, owned)
+		# dveře, které vedou do místnosti s bossem (nebo z ní), vypadají jinak
+		for pos in rooms:
+			var boss_doors: Array[Vector2i] = []
+			for d in rooms[pos]["doors"]:
+				if rooms[pos]["type"] == "boss" or rooms[pos + d]["type"] == "boss":
+					boss_doors.append(d)
+			rooms[pos]["boss_doors"] = boss_doors
 		return {"rooms": rooms}
 	push_error("FloorGen: patro se nepodařilo vytvořit")
 	return {}
@@ -175,14 +182,15 @@ static func _add_decor(room: Dictionary, rng: RandomNumberGenerator) -> void:
 static func _place_items(rooms: Dictionary, boss: Vector2i, treasure: Vector2i, shop: Vector2i,
 		rng: RandomNumberGenerator, owned: Array) -> void:
 	var pool := Items.pick(6, owned, rng)
+	var markup := mini(2 * (rooms[shop]["level"] - 1), 10)   # předměty v obchodě dráž o 2 šrouby za patro
 	rooms[treasure]["items"] = [
 		{"id": pool[0], "pos": tile_to_pos(Vector2i(6, 5)), "price": 0, "choice": true},
 		{"id": pool[1], "pos": tile_to_pos(Vector2i(10, 5)), "price": 0, "choice": true},
 	]
 	rooms[shop]["items"] = [
-		{"id": pool[2], "pos": tile_to_pos(Vector2i(5, 4)), "price": rng.randi_range(6, 11)},
-		{"id": pool[3], "pos": tile_to_pos(Vector2i(8, 4)), "price": rng.randi_range(6, 11)},
-		{"id": pool[4], "pos": tile_to_pos(Vector2i(11, 4)), "price": rng.randi_range(6, 11)},
+		{"id": pool[2], "pos": tile_to_pos(Vector2i(5, 4)), "price": rng.randi_range(6, 11) + markup},
+		{"id": pool[3], "pos": tile_to_pos(Vector2i(8, 4)), "price": rng.randi_range(6, 11) + markup},
+		{"id": pool[4], "pos": tile_to_pos(Vector2i(11, 4)), "price": rng.randi_range(6, 11) + markup},
 	]
 	rooms[shop]["pickups"] = [
 		{"kind": "battery", "pos": tile_to_pos(Vector2i(6, 7)), "price": 3},

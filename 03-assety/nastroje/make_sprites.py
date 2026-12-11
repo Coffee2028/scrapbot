@@ -1038,6 +1038,44 @@ sheet('boss_painter_anim', [boss_painter(0), boss_painter(1)])
 sheet('boss_furnace_anim', [boss_furnace(0), boss_furnace(1)])
 sheet('boss_core_anim', [boss_core(0), boss_core(1)])
 
+# ---------- verze 0.5: dveře do místnosti s bossem (červené pruhy a lebka) ----------
+grid('door_boss_closed', [
+    "kkkkkkkkkkkkkkkk",
+    "krkkrkkrkkrkkrrk",
+    "kkrkkrkkrkkrkkrk",
+    "kOOOOOOOOOOOOOOk",
+    "kOoooookkooooOOk",
+    "kOooookhhkoooOOk",
+    "kOoookhhhhkooOOk",
+    "kOoookrhhrkooOOk",
+    "kOoookhhhhkooOOk",
+    "kOooooh..hooooOk".replace('.', 'k'),
+    "kOoooookkooooOOk",
+    "kOOOOOOOOOOOOOOk",
+    "kOoooooooooooOOk",
+    "kOOOOOOOOOOOOOOk",
+    "kOOOOOOOOOOOOOOk",
+    "kkkkkkkkkkkkkkkk",
+])
+grid('door_boss_open', [
+    "kkkkkkkkkkkkkkkk",
+    "krkkrkkrkkrkkrrk",
+    "kkrkkrkkrkkrkkrk",
+    "kk............kk",
+    "kk............kk",
+    "kk............kk",
+    "kk............kk",
+    "kk............kk",
+    "kk............kk",
+    "kk............kk",
+    "kk............kk",
+    "kk............kk",
+    "kk............kk",
+    "kk............kk",
+    "kk.....rr.....kk",
+    "kk.....rr.....kk",
+])
+
 # ikona hry: robot, 4x zvětšený, na tmavém pozadí
 robot = Image.open(OUT / 'player.png')
 icon = Image.new('RGBA', (64, 64), (16, 18, 26, 255))

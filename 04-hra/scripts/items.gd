@@ -63,15 +63,22 @@ const ALL := {
 
 ## Vybere `count` různých předmětů. Přednost mají ty, které robot ještě nemá.
 ## Když dojdou (v hlubokých patrech), přidají se i ty, které už má.
+const MAX_COPIES := 2       # stejný předmět nejvýš dvakrát (pokud je z čeho vybírat)
+
+
 static func pick(count: int, owned: Array, rng: RandomNumberGenerator) -> Array:
 	var fresh := []
 	var seen := []
+	var full := []           # předmět, který robot má už dvakrát – nabídne se až úplně nakonec
 	for id in ALL:
-		if id in owned:
+		var have := owned.count(id)
+		if have == 0:
+			fresh.append(id)
+		elif have < MAX_COPIES:
 			seen.append(id)
 		else:
-			fresh.append(id)
-	var order := _shuffled(fresh, rng) + _shuffled(seen, rng)
+			full.append(id)
+	var order := _shuffled(fresh, rng) + _shuffled(seen, rng) + _shuffled(full, rng)
 	var out := []
 	for i in count:
 		out.append(order[i % order.size()])

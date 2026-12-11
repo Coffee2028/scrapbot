@@ -34,6 +34,7 @@ var menus: CanvasLayer
 var fade: ColorRect
 var _shake := 0.0
 var _moving := false
+var shield_hint := false         # nápověda ke Štítovému dronu už se v tomhle pokusu ukázala
 
 
 func _ready() -> void:
@@ -105,6 +106,7 @@ func start_run() -> void:
 	_clear_world()
 	rng.randomize()
 	level = 1
+	shield_hint = false
 	rooms = FloorGen.generate(rng, level)["rooms"]
 
 	player = PLAYER.new()
@@ -136,6 +138,7 @@ func go_to_menu() -> void:
 	hud.visible = false
 	state = State.TITLE
 	menus.show_title()
+	Sfx.music("sklad")
 
 
 func pause() -> void:
@@ -179,6 +182,8 @@ func _enter_room(pos: Vector2i, player_pos: Vector2) -> void:
 	current = pos
 	var data: Dictionary = rooms[pos]
 	data["visited"] = true
+	if data["type"] != "boss" or data["cleared"]:        # boss si pustí vlastní hudbu sám
+		Sfx.music(FloorTheme.of(level)["music"])
 	room = ROOM.new()
 	room.build(data, player, self)
 	room.door_entered.connect(_on_door_entered)
@@ -222,10 +227,18 @@ func _finish_move() -> void:
 func on_boss_appeared(boss: Node) -> void:
 	hud.show_boss(boss)
 	hud.show_banner(boss.title(), 1.5)
+	Sfx.music("boss")
 
 
 func on_boss_defeated() -> void:
 	Sfx.play("boss_die")
+	Sfx.music(FloorTheme.of(level)["music"])
+	# všechny střely nepřátel a hozené pánve zmizí, ať robota nic nezabije po vítězství
+	for b in get_tree().get_nodes_in_group("bullets"):
+		if not b.from_player:
+			b.pop()
+	for lob in get_tree().get_nodes_in_group("lobs"):
+		lob.queue_free()
 	Controls.vibrate(0.8, 1.0, 0.6)
 	shake(7.0)
 	# krátké zpomalení času, ať je vidět, jak vozík vybuchuje
@@ -272,6 +285,7 @@ func _on_player_died() -> void:
 		return
 	state = State.OVER
 	Stats.end_run("smrt")
+	Sfx.music("")
 	shake(6.0)
 	get_tree().create_timer(1.2, true, false, true).timeout.connect(func():
 		if state == State.OVER:
