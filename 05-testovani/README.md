@@ -4,7 +4,7 @@
 
 *Připravuje se.*
 
-**Pro testery:** [dotazník](dotaznik.md) – vyplní se po odehrání aspoň 3 pokusů, spolu s ním tester pošle svůj soubor `pokusy.csv`.
+**Pro testery:** [dotazník](dotaznik.md) ([English version](questionnaire_en.md)) – vyplní se po odehrání aspoň 3 pokusů, spolu s ním tester pošle svůj soubor `pokusy.csv`.
 
 Tato část bude obsahovat:
 

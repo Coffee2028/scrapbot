@@ -1,6 +1,6 @@
 # Dotazník pro testery – SCRAPBOT v0.4
 
-[← Zpět na testování](README.md)
+[← Zpět na testování](README.md) · [English version](questionnaire_en.md)
 
 Díky, že hru testuješ! Zahraj si aspoň **3 pokusy** (klidně víc), pak vyplň tenhle list. Odpovídej upřímně – i „nebavilo mě to“ je užitečná odpověď.
 
