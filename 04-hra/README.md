@@ -80,12 +80,12 @@ Hlavní menu i pauza mají tlačítko **Nastavení**. Ukládá se do `%APPDATA%\
 | Patro | Vzhled a atmosféra | Nepřátelé | Boss |
 |---|---|---|---|
 | Sklad | šedý beton, olejové skvrny, palety, prach | Dron, Vozík, Věžička, Endoskelet | Kladivo |
-| Lakovna | zelenošedé zdi, cákance a kaluže barvy, barevná mlha | Stříkač, Sprejovka (+ Dron, Věžička), Kladecí krab | Lakýrník |
-| Slévárna | rezavé železo, žhavé praskliny, jiskry z pecí | Tavenina, Licí robot (+ Vozík, Stříkač), Svářeč | Pec |
-| Jádro | tmavě modrá, plošné spoje, kabely, světélka dat | Štítový dron, Jiskra (+ Tavenina, Licí robot, Sprejovka), Magnetický dron, Endoskelet | Jádro |
+| Lakovna | zelenošedé zdi, cákance a kaluže barvy, barevná mlha | Stříkač, Sprejovka, Kladecí krab (+ Dron, Věžička) | Lakýrník |
+| Slévárna | rezavé železo, žhavé praskliny, jiskry z pecí | Tavenina, Licí robot, Svářeč (+ Vozík, Stříkač) | Pec |
+| Jádro | tmavě modrá, plošné spoje, kabely, světélka dat | Štítový dron, Jiskra, Magnetický dron (+ Endoskelet, Tavenina, Licí robot, Sprejovka) | Jádro |
 
   Od 5. patra (druhé kolo) se v každém patře můžou objevit všichni nepřátelé.
-- **Čím hlouběji, tím těžší:** nepřátelé i boss mají v každém dalším patře o 30 % víc životů a jsou o 8 % rychlejší (nejvýš o 60 %), každé druhé patro je v místnosti o nepřítele víc. Od 3. patra přibývají **elitní nepřátelé** (zlatý nádech, dvojnásobek životů, vždy nechají šroub navíc) – na 3. patře 6 %, každé další o 6 % víc, nejvýš 40 %. V druhém kole pater jsou bossové **MK.II** (rychlejší útoky a víc střel naráz), ve třetím MK.III atd. Robot si mezi patry nechává životy, šrouby i předměty. Pokus končí až zničením robota.
+- **Čím hlouběji, tím těžší:** nepřátelé i boss mají v každém dalším patře o 30 % víc životů a jsou o 8 % rychlejší (nejvýš o 60 %), každé druhé patro je v místnosti o nepřítele víc. Od 3. patra přibývají **elitní nepřátelé** (zlatý nádech, dvojnásobek životů, vždy nechají šroub navíc) – na 3. patře 6 %, každé další o 6 % víc, nejvýš 40 %. **Šampioni** (jen ne elitní; 4 % na 1. patře, každé další +2 %, nejvýš 20 %) jsou zbarvení, mají 1,5× životů, vždy nechají baterii nebo EMP a mají jednu zvláštnost: **fialový** se po zničení rozdělí na dva menší (40 % životů), **zelený** nechává za sebou kyselou stopu (2,5 s), **růžový** se opravuje (6 % životů za sekundu), **žlutý** je o 40 % rychlejší. V druhém kole pater jsou bossové **MK.II** (rychlejší útoky a víc střel naráz), ve třetím MK.III atd. Robot si mezi patry nechává životy, šrouby i předměty. Pokus končí až zničením robota.
 - **Zavřené dveře** – dokud robot nezničí všechny nepřátele v místnosti, nedostane se ven. Dveře do místnosti s bossem jsou rezavé s lebkou a mají kolem sebe pulzující výstražný rám (červeno-černé pruhy a lampy), aby hráč z dálky věděl, co ho čeká. U otevřených dveří robota jemně navede do středu průchodu, aby se nezasekl o roh zdi.
 - **13 druhů nepřátel a 4 bossové** (životy rostou o 30 % za patro):
 

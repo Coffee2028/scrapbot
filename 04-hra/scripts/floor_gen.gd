@@ -327,10 +327,14 @@ static func _fill_normal(room: Dictionary, rng: RandomNumberGenerator) -> void:
 		if free.is_empty():
 			break
 		var t: Vector2i = free.pop_at(rng.randi_range(0, free.size() - 1))
+		var elite := rng.randf() < FloorTheme.elite_chance(room["level"])
 		enemies.append({
 			"kind": FloorTheme.pick_enemy(room["level"], rng),
 			"pos": tile_to_pos(t),
-			"elite": rng.randf() < FloorTheme.elite_chance(room["level"]),
+			"elite": elite,
+			# šampion (jen když není elitní): zbarvený, s jednou zvláštností – viz enemy.gd
+			"champion": Enemy.CHAMPIONS[rng.randi_range(0, 3)]
+				if not elite and rng.randf() < FloorTheme.champion_chance(room["level"]) else "",
 		})
 	room["enemies"] = enemies
 

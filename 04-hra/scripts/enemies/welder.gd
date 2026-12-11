@@ -4,7 +4,6 @@ extends Enemy
 
 const TEX := preload("res://assets/sprites/welder.png")
 const T_FIRE := preload("res://assets/sprites/bullet_fire.png")
-const HAZARD := preload("res://scripts/hazard.gd")
 const SPEED := 30.0
 
 enum Mode { WALK, CHARGE, SWEEP, REST }

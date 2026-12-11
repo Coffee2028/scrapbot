@@ -22,6 +22,17 @@ var elite := false         # elitní nepřítel: dvakrát víc životů, větš�
 var count_kill := true     # false = zničil se sám (Sprejovka), nepočítá se hráči do statistik
 var flying := false        # létající nepřítel přeletí jámy (zdi a bedny ne)
 var harmless := false      # dotyk nebolí (třeba rozpadlý Endoskelet)
+var kind := ""             # druh nepřítele („drone“, „cart“ …) – nastaví room.add_enemy
+# šampion (verze 0.9): vzácný zbarvený nepřítel, 1,5× životů, vždy nechá baterii nebo EMP
+#   split – po zničení se rozdělí na dva menší   acid  – nechává za sebou kyselou stopu
+#   regen – pomalu se opravuje                   fast  – o 40 % rychlejší
+var champion := ""
+var small_copy := false    # menší kopie po rozdělení šampiona (40 % životů)
+const CHAMPIONS := ["split", "acid", "regen", "fast"]
+const CHAMPION_COLORS := {"split": Color(1.3, 0.8, 1.7), "acid": Color(0.75, 1.5, 0.55),
+	"regen": Color(1.7, 0.75, 0.85), "fast": Color(1.6, 1.5, 0.45)}
+const HAZARD := preload("res://scripts/hazard.gd")
+var _acid_t := 0.0
 # stavy z předmětů robota (verze 0.8)
 var burn := 0.0            # hoří: kolik sekund ještě (každou půl sekundu ubere životy)
 var burn_power := 0.0      # kolik ubere jedno zahoření
@@ -48,8 +59,17 @@ func _ready() -> void:
 		hp *= 2.0
 		scale = Vector2.ONE * 1.2
 		modulate = Color(1.25, 1.05, 0.6)
+	if champion != "":
+		hp *= 1.5
+		scale = Vector2.ONE * 1.15
+		modulate = CHAMPION_COLORS[champion]
+	if small_copy:
+		hp *= 0.4
+		scale = Vector2.ONE * 0.75
 	max_hp = hp
 	level_speed = minf(1.0 + 0.08 * (level - 1), 1.6)   # a +8 % rychlosti (nejvýš +60 %)
+	if champion == "fast":
+		level_speed *= 1.4
 	sprite = Sprite2D.new()
 	sprite.texture = texture
 	sprite.hframes = frames
@@ -138,6 +158,14 @@ func _statuses(delta: float) -> bool:
 		if freeze <= 0.0:
 			freeze_stacks = 0
 	corrode = maxf(corrode - delta, 0.0)
+	match champion:
+		"regen":
+			hp = minf(hp + max_hp * 0.06 * delta, max_hp)       # za sekundu 6 % životů
+		"acid":
+			_acid_t -= delta
+			if _acid_t <= 0.0 and room:
+				_acid_t = 0.9
+				room.add_child.call_deferred(HAZARD.new().setup({"kind": "acid", "pos": position, "life": 2.5}))
 	if frozen > 0.0:
 		frozen -= delta
 		return true
@@ -205,6 +233,9 @@ func die() -> void:
 		return
 	_dead = true
 	remove_from_group("enemies")
+	if champion == "split" and room and kind != "":      # rozdělí se na dva menší
+		for side in [-1.0, 1.0]:
+			room.add_enemy(kind, position + Vector2(6.0 * side, 0), {"small_copy": true})
 	if count_kill:
 		Stats.add_kill()
 	Sfx.play("explode")

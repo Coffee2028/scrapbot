@@ -22,11 +22,13 @@ var sprite: Sprite2D
 var _t := 0.0
 var _in_acid := 0.0
 var _hurt := []                # koho už tyhle hroty v jednom vysunutí zranily
+var life := 0.0                # > 0: za tolik sekund nástraha zmizí (hořící podlaha, kyselá stopa šampiona)
 
 
 func setup(data: Dictionary) -> Node2D:
 	kind = data["kind"]
 	position = data["pos"]
+	life = data.get("life", FIRE_LIFE if kind == "fire" else 0.0)
 	_t = randf() * SPIKE_CYCLE if kind == "spikes" else 0.0   # ať hroty nevyskakují všechny naráz
 	return self
 
@@ -48,6 +50,11 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_t += delta
+	if life > 0.0:                       # dočasná nástraha: na konci zbledne a zmizí
+		modulate.a = clampf((life - _t) * 2.0, 0.0, 1.0)
+		if _t >= life:
+			queue_free()
+			return
 	var player: Node2D = null
 	for body in get_overlapping_bodies():
 		if body.is_in_group("player") and body.flight <= 0.0:
@@ -74,11 +81,6 @@ func _physics_process(delta: float) -> void:
 				player.slow = 0.15
 		"acid", "fire":
 			sprite.frame = int(_t * (8.0 if kind == "fire" else 3.0)) % 2
-			if kind == "fire":
-				modulate.a = clampf((FIRE_LIFE - _t) * 2.0, 0.0, 1.0)
-				if _t >= FIRE_LIFE:
-					queue_free()
-					return
 			if player:
 				_in_acid += delta
 				if _in_acid >= 0.35:              # chvilku to vydrží, pak to žere

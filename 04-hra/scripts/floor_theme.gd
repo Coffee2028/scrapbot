@@ -96,6 +96,11 @@ static func pick_enemy(level: int, rng: RandomNumberGenerator) -> String:
 
 
 ## Šance, že je nepřítel elitní (víc životů, zlatý nádech): od 3. patra pomalu roste.
+## Šance na šampiona: 4 % na 1. patře, každé další +2 %, nejvýš 20 %.
+static func champion_chance(level: int) -> float:
+	return clampf(0.04 + 0.02 * (level - 1), 0.0, 0.2)
+
+
 static func elite_chance(level: int) -> float:
 	return clampf(0.06 * (level - 2), 0.0, 0.4)
 

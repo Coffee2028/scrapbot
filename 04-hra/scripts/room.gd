@@ -128,7 +128,7 @@ func start() -> void:
 			game.on_boss_appeared(boss)
 		return
 	for e in data["enemies"]:
-		add_enemy(e["kind"], e["pos"], {"elite": e.get("elite", false)}, false)
+		add_enemy(e["kind"], e["pos"], {"elite": e.get("elite", false), "champion": e.get("champion", "")}, false)
 	if _alive == 0:
 		_on_cleared()
 
@@ -138,6 +138,7 @@ func start() -> void:
 ## a Tavenina, když se rozpadne. deferred: přidat až po fyzice (volá se z ní).
 func add_enemy(kind: String, pos: Vector2, opts := {}, deferred := true) -> Node2D:
 	var enemy: Node2D = ENEMIES[kind].new()
+	enemy.kind = kind
 	enemy.position = _free_spot(pos)
 	enemy.level = data["level"]
 	for key in opts:
@@ -487,6 +488,8 @@ func _on_enemy_died(enemy: Node2D) -> void:
 	_alive -= 1
 	if enemy.elite:                     # elitní nepřítel vždy nechá šroub navíc
 		drop("screw", enemy.position + Vector2(4, 0))
+	if enemy.champion != "":            # šampion vždy nechá baterii nebo EMP
+		drop(["battery", "emp"].pick_random(), enemy.position + Vector2(-4, 0))
 	var r := randf()
 	if r < 0.28:
 		drop("screw", enemy.position)
