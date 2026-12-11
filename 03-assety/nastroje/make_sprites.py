@@ -643,6 +643,401 @@ grid('item_armor', [  # Reaktivní pancíř
     "................",
 ])
 
+# =====================================================================
+# Verze 0.4 – každé patro má vlastní vzhled, 6 nových nepřátel, 3 noví bossové.
+# Přidáno na konec, aby se starší obrázky nezměnily.
+# =====================================================================
+PAL.update({
+    'm': (232, 72, 160, 255),    # růžová barva (lakovna)
+    'M': (140, 36, 100, 255),    # tmavě růžová
+    'l': (168, 222, 64, 255),    # limetková barva (lakovna)
+    'L': (88, 130, 32, 255),     # tmavě limetková
+    'f': (255, 160, 48, 255),    # žhavý kov (slévárna)
+    'F': (190, 48, 22, 255),     # tmavě rudý kov
+    'u': (70, 130, 240, 255),    # modrá (jádro)
+    'U': (32, 52, 128, 255),     # tmavě modrá
+})
+
+
+def recolor(rows, changes):
+    """Obrázek z mřížky, ve kterém se vymění barvy: {'G': (r, g, b, a), …}."""
+    img = grid(None, rows)
+    old = {PAL[k]: v for k, v in changes.items()}
+    for y in range(img.height):
+        for x in range(img.width):
+            img.putpixel((x, y), old.get(img.getpixel((x, y)), img.getpixel((x, y))))
+    return img
+
+
+WALL = [
+    "kkkkkkkkkkkkkkkk",
+    "kGGGGGGGGGGGGGGk",
+    "kGhGGGGGGGGGGhGk",
+    "kGGGGGGGGGGGGGGk",
+    "kGGGGGGGGGGGGGGk",
+    "kGGGGGGGGGGGGGGk",
+    "kgggggggggggggGk",
+    "kkkkkkkkkkkkkkkk",
+    "kGGGGGGkGGGGGGGk",
+    "kGhGGGGkGGGGGhGk",
+    "kGGGGGGkGGGGGGGk",
+    "kGGGGGGkGGGGGGGk",
+    "kGGGGGGkGGGGGGGk",
+    "kgggggGkgggggggk",
+    "kgggggGkgggggggk",
+    "kkkkkkkkkkkkkkkk",
+]
+
+
+def themed_floor(name, base, light, dark, extra, count):
+    """Podlaha jako jeden velký obrázek přes celou místnost (240x144), aby se vzor
+    neopakoval: základní barva, světlé a tmavé tečky, spáry mezi deskami 16x16
+    a `count` detailů patra na náhodných místech."""
+    rnd = random.Random(name)
+    W, H = 240, 144
+    img = Image.new('RGBA', (W, H), base)
+    for _ in range(W * H * 18 // 256):
+        img.putpixel((rnd.randrange(W), rnd.randrange(H)), light)
+    for _ in range(W * H * 6 // 256):
+        img.putpixel((rnd.randrange(W), rnd.randrange(H)), dark)
+    for x in range(W):
+        for y in range(H):
+            if x % 16 == 15 or y % 16 == 15:
+                img.putpixel((x, y), dark)
+    d = ImageDraw.Draw(img)
+    for _ in range(count):
+        extra(d, img, rnd.randrange(4, W - 20), rnd.randrange(4, H - 20), rnd)
+    img.save(OUT / f"{name}.png")
+
+
+# LAKOVNA: světlejší epoxidová podlaha s kapkami barvy, zelenošedé zdi s potůčky barvy
+def _paint_drop(d, img, x, y, rnd):
+    c1, c2 = rnd.choice([('m', 'M'), ('l', 'L')])
+    img.putpixel((x, y), PAL[c1])
+    img.putpixel((x + 1, y), PAL[c2])
+    if rnd.random() < 0.4:
+        img.putpixel((x, y + 1), PAL[c2])
+
+
+themed_floor('floor_lakovna', (46, 54, 58, 255), (56, 66, 70, 255), (36, 42, 46, 255), _paint_drop, 26)
+w = recolor(WALL, {'G': (84, 108, 100, 255), 'g': (54, 72, 66, 255), 'h': (140, 168, 156, 255)})
+for y in range(1, 6):
+    w.putpixel((4, y), PAL['m'] if y < 5 else PAL['M'])
+for y in range(8, 11):
+    w.putpixel((11, y), PAL['l'] if y < 10 else PAL['L'])
+w.save(OUT / 'wall_lakovna.png')
+
+
+# SLÉVÁRNA: tmavé železné desky s nýty a žhavými spárami, rezavé zdi
+def _crack(d, img, x, y, rnd):
+    length = rnd.randrange(5, 12)
+    d.line([x, y, x + length, y], fill=(120, 40, 20, 255))
+    d.line([x + 2, y, x + length - 2, y], fill=PAL['F'])
+    img.putpixel((x + length // 2, y), PAL['f'])
+
+
+themed_floor('floor_slevarna', (44, 32, 30, 255), (54, 40, 36, 255), (30, 22, 22, 255), _crack, 9)
+img = Image.open(OUT / 'floor_slevarna.png')
+for bx in range(0, 240, 16):                 # nýty v rozích každé desky
+    for by in range(0, 144, 16):
+        for x, y in ((2, 2), (12, 2), (2, 12), (12, 12)):
+            img.putpixel((bx + x, by + y), (96, 70, 62, 255))
+img.save(OUT / 'floor_slevarna.png')
+w = recolor(WALL, {'G': (92, 62, 50, 255), 'g': (58, 38, 32, 255), 'h': (160, 98, 62, 255)})
+for x in range(1, 15):
+    w.putpixel((x, 6), PAL['F'] if x % 3 else PAL['f'])
+w.save(OUT / 'wall_slevarna.png')
+
+
+# JÁDRO: tmavě modrá podlaha s tyrkysovými spoji jako na plošném spoji, modré zdi se světýlky
+def _trace(d, img, x, y, rnd):
+    c = (20, 110, 120, 255)
+    a, b = rnd.randrange(6, 16), rnd.randrange(4, 12)
+    if rnd.random() < 0.5:
+        d.line([x, y, x + a, y, x + a, y + b], fill=c)
+        end = (x + a, y + b)
+    else:
+        d.line([x, y, x, y + b, x + a, y + b], fill=c)
+        end = (x + a, y + b)
+    img.putpixel((x, y), PAL['t'])
+    img.putpixel(end, PAL['t'])
+
+
+themed_floor('floor_jadro', (20, 24, 42, 255), (26, 32, 54, 255), (14, 16, 30, 255), _trace, 22)
+w = recolor(WALL, {'G': (40, 50, 92, 255), 'g': (26, 32, 62, 255), 'h': (80, 110, 190, 255)})
+for x in (3, 12):
+    w.putpixel((x, 4), PAL['t'])
+w.putpixel((10, 11), PAL['u'])
+w.save(OUT / 'wall_jadro.png')
+
+
+# ---------- ozdoby na podlaze (4 snímky 16x16 v jednom obrázku pro každé patro) ----------
+def decor(name, painters):
+    frames = []
+    for paint in painters:
+        img = Image.new('RGBA', (16, 16), PAL['.'])
+        paint(ImageDraw.Draw(img))
+        frames.append(img)
+    sheet(name, frames)
+
+
+a = lambda c, al: c[:3] + (al,)
+decor('decor_sklad', [
+    lambda d: d.ellipse([2, 5, 13, 11], fill=(16, 16, 20, 150)),                  # olejová skvrna
+    lambda d: [d.rectangle([1, y, 14, y + 2], fill=PAL['B'], outline=PAL['k']) for y in (3, 7, 11)],  # paleta
+    lambda d: [d.line([x, 15, x + 6, 9], fill=PAL['y'], width=2) for x in (0, 6)],  # žlutý pruh
+    lambda d: (d.rectangle([5, 7, 6, 8], fill=PAL['G']), d.rectangle([10, 4, 11, 5], fill=PAL['h']),
+               d.rectangle([8, 11, 9, 12], fill=PAL['g'])),                       # šroubky
+])
+decor('decor_lakovna', [
+    lambda d: (d.ellipse([2, 4, 12, 12], fill=a(PAL['m'], 200)), d.ellipse([11, 3, 14, 6], fill=a(PAL['m'], 200))),
+    lambda d: (d.ellipse([3, 5, 13, 11], fill=a(PAL['l'], 190)), d.point([(2, 3), (14, 12)], fill=PAL['l'])),
+    lambda d: (d.rectangle([5, 4, 10, 12], fill=PAL['G'], outline=PAL['k']), d.rectangle([6, 7, 9, 9], fill=PAL['m']),
+               d.line([5, 4, 10, 4], fill=PAL['h'])),                             # plechovka
+    lambda d: [d.rectangle([x, y, x + 1, y + 2], fill=a(PAL['M'], 170)) for x, y in ((3, 2), (6, 7), (9, 3), (12, 8))],
+])
+decor('decor_slevarna', [
+    lambda d: (d.line([1, 9, 5, 7, 9, 10, 14, 6], fill=PAL['F'], width=2), d.line([5, 7, 9, 10], fill=PAL['f'])),
+    lambda d: (d.ellipse([3, 6, 13, 13], fill=(70, 50, 46, 255), outline=PAL['k']), d.point([(6, 8), (9, 10)], fill=PAL['F'])),
+    lambda d: (d.rectangle([2, 2, 13, 13], fill=(30, 22, 22, 255), outline=PAL['k']),
+               [d.line([x, 3, x, 12], fill=(70, 50, 46, 255)) for x in (4, 7, 10)]),  # mříž
+    lambda d: [d.polygon([(x, y + 3), (x + 2, y), (x + 6, y), (x + 4, y + 3)], fill=PAL['h'], outline=PAL['G'])
+               for x, y in ((2, 4), (6, 9))],                                      # ingoty
+])
+decor('decor_jadro', [
+    lambda d: (d.line([0, 8, 5, 8, 8, 5, 15, 5], fill=PAL['U'], width=2), d.line([0, 11, 15, 11], fill=PAL['k'], width=2)),
+    lambda d: (d.rectangle([5, 5, 10, 10], fill=PAL['k']), d.rectangle([6, 6, 9, 9], fill=PAL['T']), d.point([(7, 7)], fill=PAL['t'])),
+    lambda d: (d.rectangle([2, 4, 13, 11], fill=(16, 18, 32, 255), outline=PAL['U']),
+               [d.line([3, y, 12, y], fill=PAL['U']) for y in (6, 8, 10)]),       # větrací mřížka
+    lambda d: [d.point([(x, y)], fill=PAL['t'] if (x + y) % 3 else PAL['u']) for x, y in ((3, 3), (7, 6), (12, 4), (5, 12), (10, 11))],
+])
+
+# kaluž barvy od Stříkače (zpomalí robota)
+img = Image.new('RGBA', (16, 16), PAL['.'])
+d = ImageDraw.Draw(img)
+d.ellipse([1, 3, 14, 13], fill=PAL['M'])
+d.ellipse([2, 4, 12, 11], fill=PAL['m'])
+d.ellipse([11, 1, 14, 4], fill=PAL['m'])
+d.point([(5, 6), (6, 6)], fill=(255, 170, 220, 255))
+img.save(OUT / 'paint_puddle.png')
+
+grid('bullet_paint', [
+    "..MM..",
+    ".Mmmm.",
+    "Mmwmmm",
+    "Mmmmmm",
+    ".MmmM.",
+    "..MM..",
+])
+grid('bullet_fire', [
+    "..FF..",
+    ".FffF.",
+    "Ffyyff",
+    "Ffyyff",
+    ".FffF.",
+    "..FF..",
+])
+
+# ---------- noví nepřátelé (16x16, 2 snímky) ----------
+SPRAYER = [  # Stříkač: robot s nádrží barvy na zádech a tryskou
+    "................",
+    "......kkkk......",
+    ".....kmmmmk.....",
+    ".....kMmmMk.....",
+    "....kkkkkkkk....",
+    "...khhhhhhhhk...",
+    "...khkkkkkkhkkk.",
+    "...khkmkkmkhkGGk",
+    "...khkkkkkkhkkk.",
+    "...khhhhhhhhk...",
+    "....kGGGGGGk....",
+    "....kGgGGgGk....",
+    "....kGGGGGGk....",
+    "....kgk..kgk....",
+    "...kkkk..kkkk...",
+    "................",
+]
+sheet('sprayer_anim', [SPRAYER, swap(SPRAYER, {7: "...khkmkkmkhkGGm", 13: "....kgk...kgk...", 14: "...kkkk...kkkk.."})])
+
+BOMBER = [  # Sprejovka: plechovka barvy na nožičkách, která se rozběhne a bouchne
+    "................",
+    ".......kk.......",
+    "......kGGk......",
+    ".....kkkkkk.....",
+    ".....khhhhk.....",
+    ".....kmmmmk.....",
+    ".....kmwmmk.....",
+    ".....kkmmkk.....",
+    ".....krkkrk.....",
+    ".....kmmmmk.....",
+    ".....kMMMMk.....",
+    ".....khhhhk.....",
+    ".....kkkkkk.....",
+    "......k..k......",
+    ".....kk..kk.....",
+    "................",
+]
+sheet('bomber_anim', [BOMBER, swap(BOMBER, {1: ".......yy.......", 13: ".....k....k.....", 14: "....kk....kk...."})])
+
+BLOB = [  # Tavenina: kapka roztaveného kovu se ztuhlou krustou
+    "................",
+    "................",
+    "................",
+    "......kkkk......",
+    "....kkFffFkk....",
+    "...kFfyyffFFk...",
+    "..kFfywyfffFFk..",
+    "..kFfyyfffkfFk..",
+    "..kFffkffffFFk..",
+    "..kFfffffffFFk..",
+    "..kOFfffffFFOk..",
+    "...kOFFFFFFOk...",
+    "....kkOOOOkk....",
+    "......kkkk......",
+    "................",
+    "................",
+]
+sheet('blob_anim', [BLOB, swap(BLOB, {3: "................", 4: ".....kkkkkk.....", 5: "...kkFfffFFkk...",
+                                       12: "...kkOOOOOOkk...", 13: ".....kkkkkk....."})])
+
+LADLE = [  # Licí robot: nese pánev s roztaveným kovem, kterou háže
+    "................",
+    "..kkkkkk........",
+    ".kFffyfFk.......",
+    ".kOFfffFk.......",
+    "..kOOOOkk.......",
+    "....kGGk........",
+    ".....kGkkkkk....",
+    ".....kkhhhhhk...",
+    "......khkkkhk...",
+    "......khkfkhk...",
+    "......khhhhhk...",
+    ".....kOOOOOOOk..",
+    ".....kOoooooOk..",
+    ".....kOOOOOOOk..",
+    ".....kgk...kgk..",
+    ".....kkk...kkk..",
+]
+sheet('ladle_anim', [LADLE, swap(LADLE, {2: ".kFfyyfFk.......", 9: "......khkykhk..."})])
+
+SHIELD = [  # Štítový dron: modrý štít je vpravo, hra dron otáčí k robotovi
+    "................",
+    "..........kk....",
+    ".........kuuk...",
+    "....kkkkkkuUk...",
+    "...kGGGGGkuUk...",
+    "..kGhhhhhGkuUk..",
+    "..kGhkkkhGkuUk..",
+    "..kGhktkhGkuUk..",
+    "..kGhkkkhGkuUk..",
+    "..kGhhhhhGkuUk..",
+    "...kGGGGGkuUk...",
+    "....kkkkkkuUk...",
+    ".........kuuk...",
+    "..........kk....",
+    "................",
+    "................",
+]
+sheet('shield_anim', [SHIELD, swap(SHIELD, {7: "..kGhkTkhGkwUk.."})])
+
+SPARK = [  # Jiskra: elektrická kulička, která se teleportuje
+    "................",
+    "........t.......",
+    ".......t........",
+    ".....kkkkk......",
+    "....ktttttk.....",
+    "...kttwwtttk..t.",
+    "...ktwwwwttk.t..",
+    "..tktwwwwttk....",
+    "...ktttwtttk....",
+    "...kTttttttk....",
+    "....kTTtTTk.....",
+    ".....kkkkk......",
+    "......t.........",
+    ".......t........",
+    "................",
+    "................",
+]
+sheet('spark_anim', [SPARK, swap(SPARK, {1: "......t.........", 2: ".......t........", 5: ".t.kttwwtttk....",
+                                         6: "..tktwwwwttk....", 7: "...ktwwwwttkt...", 12: "........t.......",
+                                         13: ".........t......"})])
+
+
+# ---------- noví bossové (32x32, 2 snímky, kreslení tvary) ----------
+def boss_painter(frame=0):
+    """Lakýrník: lakovací robot s nádrží a stříkací pistolí."""
+    img = Image.new('RGBA', (32, 32), PAL['.'])
+    d = ImageDraw.Draw(img)
+    k, m, M, G, g, h, l, y = (PAL[c] for c in 'kmMGghly')
+    d.rectangle([5, 24, 26, 30], fill=g, outline=k)                 # podstava
+    d.rectangle([8, 26, 23, 27], fill=y)
+    d.rectangle([10, 12, 21, 24], fill=G, outline=k)                # trup
+    d.rectangle([12, 15, 19, 18], fill=k)                           # oči
+    d.rectangle([13, 16, 14, 17], fill=m)
+    d.rectangle([17, 16, 18, 17], fill=m)
+    d.ellipse([1, 8, 10, 22], fill=m, outline=k)                    # nádrž s barvou
+    d.rectangle([3, 12, 8, 13], fill=M)
+    d.line([4, 10, 5, 10], fill=(255, 170, 220, 255))
+    arm = 1 if frame else 0                                         # rameno s pistolí se kývá
+    d.line([21, 14, 27, 6 + arm], fill=h, width=3)
+    d.line([21, 14, 27, 6 + arm], fill=k)
+    d.rectangle([24, 2 + arm, 31, 8 + arm], fill=G, outline=k)
+    d.rectangle([29, 4 + arm, 31, 6 + arm], fill=m if frame else M)
+    d.point([(12, 21), (16, 22), (19, 20)], fill=l)                 # cákance barvy
+    d.point([(14, 28), (20, 29)], fill=m)
+    return img
+
+
+def boss_furnace(frame=0):
+    """Pec: chodící tavicí pec s rozžhavenou tlamou a komínem."""
+    img = Image.new('RGBA', (32, 32), PAL['.'])
+    d = ImageDraw.Draw(img)
+    k, F, f, y, O, o, G, g = (PAL[c] for c in 'kFfyOoGg')
+    d.rectangle([20, 0, 25, 8], fill=g, outline=k)                  # komín
+    d.rectangle([3, 6, 28, 27], fill=O, outline=k)                  # tělo z cihel
+    for yy in range(9, 26, 4):
+        d.line([4, yy, 27, yy], fill=(100, 44, 22, 255))
+        for xx in range(6 + (yy % 8), 27, 8):
+            d.line([xx, yy - 3, xx, yy], fill=(100, 44, 22, 255))
+    d.rectangle([2, 4, 29, 7], fill=G, outline=k)                   # železná obruba
+    d.rectangle([8, 12, 23, 24], fill=k)                            # tlama
+    d.rectangle([9, 13 + frame, 22, 23], fill=F)
+    d.rectangle([11, 16 + frame, 20, 23], fill=f)
+    d.rectangle([13, 19 + frame, 18, 23], fill=y)
+    d.rectangle([10, 9, 12, 10], fill=y if frame else f)            # oči nad tlamou
+    d.rectangle([19, 9, 21, 10], fill=y if frame else f)
+    for x in (5, 22):                                               # nohy
+        d.rectangle([x, 27, x + 4, 31], fill=g, outline=k)
+    if frame:
+        d.point([(22, 0), (24, 1)], fill=(90, 90, 100, 255))        # kouř
+    return img
+
+
+def boss_core(frame=0):
+    """Jádro: umělá inteligence v kovové kouli s velkým okem a prstenci."""
+    img = Image.new('RGBA', (32, 32), PAL['.'])
+    d = ImageDraw.Draw(img)
+    k, t, T, u, U, w, G, g = (PAL[c] for c in 'ktTuUwGg')
+    d.ellipse([0, 11, 31, 20], outline=U, width=2)                  # prstenec
+    d.ellipse([5, 5, 26, 26], fill=g, outline=k)                    # koule
+    d.ellipse([7, 7, 24, 24], fill=G)
+    d.arc([7, 7, 24, 24], 200, 290, fill=PAL['h'])
+    d.ellipse([10, 10, 21, 21], fill=k)                             # oko
+    d.ellipse([11, 11, 20, 20], fill=T)
+    e = 2 if frame else 3
+    d.ellipse([15 - e, 15 - e, 16 + e, 16 + e], fill=t)
+    d.point([(14, 14)], fill=w)
+    if frame:
+        d.ellipse([0, 11, 31, 20], outline=u, width=1)
+    for x, y in ((3, 4), (27, 26), (27, 5), (4, 27)):              # obíhající kousky
+        d.point([(x, y), (x + 1, y)], fill=t if frame else u)
+    return img
+
+
+sheet('boss_painter_anim', [boss_painter(0), boss_painter(1)])
+sheet('boss_furnace_anim', [boss_furnace(0), boss_furnace(1)])
+sheet('boss_core_anim', [boss_core(0), boss_core(1)])
+
 # ikona hry: robot, 4x zvětšený, na tmavém pozadí
 robot = Image.open(OUT / 'player.png')
 icon = Image.new('RGBA', (64, 64), (16, 18, 26, 255))

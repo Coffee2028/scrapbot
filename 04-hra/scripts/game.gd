@@ -115,12 +115,11 @@ func start_run() -> void:
 	Stats.start_run()
 	hud.visible = true
 	hud.hide_boss()
-	hud.set_run(Stats.run_number)
 	hud.set_floor(level)
 	hud.update_player(player)
 	_enter_room(Vector2i.ZERO, START_POS)
 	state = State.PLAYING
-	hud.show_banner("Najdi a znič Kladivo!", 2.0)
+	hud.show_banner("%s\n%s" % [tr(FloorTheme.of(level)["intro"]), tr(FloorTheme.of(level)["goal"])], 2.5)
 
 
 func _restart() -> void:
@@ -160,7 +159,6 @@ func shake(amount: float) -> void:
 func _on_settings_changed() -> void:
 	if state == State.PLAYING or state == State.PAUSED:
 		hud.set_floor(level)
-		hud.set_run(Stats.run_number)
 		hud.show_hint(current == Vector2i.ZERO)
 
 
@@ -223,7 +221,7 @@ func _finish_move() -> void:
 
 func on_boss_appeared(boss: Node) -> void:
 	hud.show_boss(boss)
-	hud.show_banner("KLADIVO", 1.5)
+	hud.show_banner(boss.title(), 1.5)
 
 
 func on_boss_defeated() -> void:
@@ -234,7 +232,7 @@ func on_boss_defeated() -> void:
 	Engine.time_scale = 0.3
 	get_tree().create_timer(0.9, true, false, true).timeout.connect(func(): Engine.time_scale = 1.0)
 	Stats.boss_defeated()
-	hud.show_banner("Kladivo poraženo! Poklop vede o patro níž.", 3.0)
+	hud.show_banner(FloorTheme.of(level)["beaten"], 3.0)
 
 
 func on_item_taken(id: String) -> void:
@@ -263,7 +261,10 @@ func _next_floor() -> void:
 	hud.hide_boss()
 	hud.set_floor(level)
 	_enter_room(Vector2i.ZERO, START_POS)
-	hud.show_banner(FloorGen.title(level), 2.0)
+	var text := "%s\n%s" % [FloorGen.title(level), tr(FloorTheme.of(level)["intro"])]
+	if FloorTheme.of(level) == FloorTheme.ALL[0]:        # začíná další kolo pater
+		text += "\n" + tr("Továrna sílí: nepřátelé i bossové jsou tvrdší (%s)") % FloorTheme.mark(level).strip_edges()
+	hud.show_banner(text, 3.0)
 
 
 func _on_player_died() -> void:
@@ -275,4 +276,4 @@ func _on_player_died() -> void:
 	get_tree().create_timer(1.2, true, false, true).timeout.connect(func():
 		if state == State.OVER:
 			get_tree().paused = true
-			menus.show_game_over(Stats.rooms_cleared, Stats.items_taken))
+			menus.show_game_over())

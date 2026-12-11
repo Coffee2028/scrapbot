@@ -20,8 +20,6 @@ const DOOR_ROTATION := {
 	Vector2i.UP: 0.0, Vector2i.DOWN: PI, Vector2i.LEFT: -PI / 2.0, Vector2i.RIGHT: PI / 2.0,
 }
 
-const T_FLOOR := preload("res://assets/sprites/floor.png")
-const T_WALL := preload("res://assets/sprites/wall.png")
 const T_DOOR_OPEN := preload("res://assets/sprites/door_open.png")
 const T_DOOR_CLOSED := preload("res://assets/sprites/door_closed.png")
 const T_HATCH := preload("res://assets/sprites/hatch.png")
@@ -30,8 +28,13 @@ const ENEMIES := {
 	"drone": preload("res://scripts/enemies/drone.gd"),
 	"cart": preload("res://scripts/enemies/cart.gd"),
 	"turret": preload("res://scripts/enemies/turret.gd"),
+	"sprayer": preload("res://scripts/enemies/sprayer.gd"),
+	"bomber": preload("res://scripts/enemies/bomber.gd"),
+	"blob": preload("res://scripts/enemies/blob.gd"),
+	"ladle": preload("res://scripts/enemies/ladle.gd"),
+	"shield": preload("res://scripts/enemies/shield_drone.gd"),
+	"spark": preload("res://scripts/enemies/spark.gd"),
 }
-const BOSS := preload("res://scripts/enemies/boss_forklift.gd")
 const PICKUP := preload("res://scripts/pickup.gd")
 const PEDESTAL := preload("res://scripts/item_pedestal.gd")
 const CRATE := preload("res://scripts/crate.gd")
@@ -39,6 +42,7 @@ const RARE_ITEM_ROOM := 0.04     # šance na předmět za vyčištění místnos
 const RARE_ITEM_CRATE := 0.03    # šance na předmět z rozbité bedny
 
 var data: Dictionary
+var theme: Dictionary      # vzhled patra (floor_theme.gd)
 var player: Node2D
 var game: Node
 var boss: Node2D
@@ -52,9 +56,12 @@ func build(room_data: Dictionary, the_player: Node2D, the_game: Node) -> void:
 	data = room_data
 	player = the_player
 	game = the_game
+	theme = FloorTheme.of(data["level"])
 	y_sort_enabled = true
 	_build_floor()
 	_build_walls()
+	_build_decor()
+	_build_ambient()
 	for pos in data["crates"]:
 		_add_crate(pos)
 	for p in data["pickups"]:
@@ -71,7 +78,7 @@ func start() -> void:
 	if data["cleared"]:
 		return
 	if data["type"] == "boss":
-		boss = BOSS.new()
+		boss = theme["boss"].new()
 		boss.position = Vector2(136, 60)
 		boss.level = data["level"]
 		boss.setup(self, player)
@@ -83,15 +90,28 @@ func start() -> void:
 			game.on_boss_appeared(boss)
 		return
 	for e in data["enemies"]:
-		var enemy: Node2D = ENEMIES[e["kind"]].new()
-		enemy.position = e["pos"]
-		enemy.level = data["level"]
-		enemy.setup(self, player)
-		enemy.died.connect(_on_enemy_died)
-		add_child(enemy)
-		_alive += 1
+		add_enemy(e["kind"], e["pos"], {"elite": e.get("elite", false)}, false)
 	if _alive == 0:
 		_on_cleared()
+
+
+## Přidá nepřítele do místnosti. opts = vlastnosti, které se mu nastaví před startem
+## (např. {"small": true} pro malou Taveninu). Používají to i bossové pro pomocníky
+## a Tavenina, když se rozpadne. deferred: přidat až po fyzice (volá se z ní).
+func add_enemy(kind: String, pos: Vector2, opts := {}, deferred := true) -> Node2D:
+	var enemy: Node2D = ENEMIES[kind].new()
+	enemy.position = _free_spot(pos)
+	enemy.level = data["level"]
+	for key in opts:
+		enemy.set(key, opts[key])
+	enemy.setup(self, player)
+	enemy.died.connect(_on_enemy_died)
+	_alive += 1
+	if deferred:
+		add_child.call_deferred(enemy)
+	else:
+		add_child(enemy)
+	return enemy
 
 
 func shake(amount: float) -> void:
@@ -103,7 +123,7 @@ func shake(amount: float) -> void:
 
 func _build_floor() -> void:
 	var floor_sprite := Sprite2D.new()
-	floor_sprite.texture = T_FLOOR
+	floor_sprite.texture = theme["floor"]
 	floor_sprite.centered = false
 	floor_sprite.region_enabled = true
 	floor_sprite.region_rect = Rect2(0, 0, (W - 2) * TILE, (H - 2) * TILE)
@@ -131,7 +151,7 @@ func _build_walls() -> void:
 				_build_door(door_tiles[t], center)
 				continue
 			var s := Sprite2D.new()
-			s.texture = T_WALL
+			s.texture = theme["wall"]
 			s.position = center
 			s.z_index = -5
 			add_child(s)
@@ -141,6 +161,45 @@ func _build_walls() -> void:
 			shape.shape = r
 			shape.position = center
 			walls.add_child(shape)
+
+
+## Ozdoby na podlaze (skvrny, palety, kaluže barvy, kabely …) – jen obrázky, nepřekáží.
+func _build_decor() -> void:
+	for d in data.get("decor", []):
+		var s := Sprite2D.new()
+		s.texture = theme["decor"]
+		s.hframes = 4
+		s.frame = d["frame"]
+		s.position = d["pos"]
+		s.flip_h = d["flip"]
+		s.z_index = -9
+		add_child(s)
+
+
+## Poletující částice podle patra: prach, barevná mlha, jiskry z pecí, světélka dat.
+func _build_ambient() -> void:
+	var a: Dictionary = theme["ambient"]
+	var p := CPUParticles2D.new()
+	p.position = Vector2(W * TILE / 2.0, H * TILE / 2.0)
+	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	p.emission_rect_extents = Vector2((W - 2) * TILE / 2.0, (H - 2) * TILE / 2.0)
+	p.amount = a["amount"]
+	p.lifetime = 5.0
+	p.preprocess = 5.0                 # ať jsou částice vidět hned po příchodu
+	p.direction = Vector2.UP
+	p.spread = 180.0
+	p.gravity = Vector2(0, a["gravity"])
+	p.initial_velocity_min = a["speed"] * 0.3
+	p.initial_velocity_max = a["speed"]
+	var ramp := Gradient.new()            # pomalu se objeví a zase zmizí
+	ramp.set_color(0, Color(1, 1, 1, 0))
+	ramp.set_color(1, Color(1, 1, 1, 0))
+	ramp.add_point(0.3, Color.WHITE)
+	ramp.add_point(0.7, Color.WHITE)
+	p.color_ramp = ramp
+	p.color = a["color"]
+	p.z_index = 3
+	add_child(p)
 
 
 func _build_door(dir: Vector2i, center: Vector2) -> void:
@@ -313,6 +372,8 @@ func _add_hatch() -> void:
 
 func _on_enemy_died(enemy: Node2D) -> void:
 	_alive -= 1
+	if enemy.elite:                     # elitní nepřítel vždy nechá šroub navíc
+		drop("screw", enemy.position + Vector2(4, 0))
 	var r := randf()
 	if r < 0.28:
 		drop("screw", enemy.position)
@@ -343,6 +404,9 @@ func _on_cleared() -> void:
 
 func _on_boss_died(_boss: Node2D) -> void:
 	_alive = 0
+	for m in get_tree().get_nodes_in_group("minions"):   # pomocníci bosse zmizí s ním
+		m.count_kill = false
+		m.die.call_deferred()
 	data["cleared"] = true
 	Stats.rooms_cleared += 1
 	if game and game.has_method("on_boss_defeated"):

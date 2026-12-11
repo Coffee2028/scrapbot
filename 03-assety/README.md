@@ -2,7 +2,7 @@
 
 [← Zpět na hlavní stránku](../README.md)
 
-**Stav:** prototypové assety pro verzi 0.2.
+**Stav:** prototypové assety pro verzi 0.4.
 
 Všechny obrázky a zvuky v prototypu jsou vlastní. Nejsou stažené odjinud – vytvářejí je dva skripty v Pythonu ve složce [`nastroje/`](nastroje). Proto nejsou potřeba žádné licence třetích stran a assety spadají pod [MIT licenci](../LICENSE) projektu.
 
@@ -22,6 +22,9 @@ Barvy podle [ideového plánu](../01-ideovy-plan/README.md#4-popis-audiovizuálu
 | výstražná žlutá | `#FFC531` | střely nepřátel, výstražné pruhy na dveřích a poklopu |
 | červená | `#E0303A` | oči bosse, kontrolky na dveřích a věžičce |
 | fialová | `#8C5CE6` | EMP nálož |
+| růžová / limetková barva | `#E848A0` / `#A8DE40` | Lakovna: barva, kaluže, Stříkač, Sprejovka, Lakýrník |
+| žhavý kov | `#FFA030` / `#BE3016` | Slévárna: Tavenina, Licí robot, Pec, ohnivé střely |
+| modrá | `#4682F0` | Jádro: štít dronu, prstenec bosse |
 | beton | `#282B33` | podlaha |
 | pozadí | `#0E0F16` | okolí místnosti, menu |
 
@@ -52,6 +55,15 @@ Základní dlaždice má 16 × 16 px. Hra běží v rozlišení 384 × 216 px a 
 | `boss_forklift_anim.png` | 64 × 32 (2 snímky) | Kladivo s točícími se koly |
 | `hud_cell_full.png`, `hud_cell_empty.png` | 8 × 10 | článek baterie v horní liště |
 | `04-hra/icon.png` | 64 × 64 | ikona hry |
+| `floor_lakovna.png`, `floor_slevarna.png`, `floor_jadro.png` | 240 × 144 | podlaha dalších pater – jeden velký obrázek přes celou místnost, aby se vzor neopakoval |
+| `wall_lakovna.png`, `wall_slevarna.png`, `wall_jadro.png` | 16 × 16 | zdi dalších pater (přebarvená zeď Skladu s detaily: potůčky barvy, žhavá spára, světýlka) |
+| `decor_sklad.png`, `decor_lakovna.png`, `decor_slevarna.png`, `decor_jadro.png` | 64 × 16 (4 obrázky) | ozdoby na podlahu: olej, palety, kaluže barvy, plechovky, praskliny, mříže, kabely … |
+| `sprayer_anim.png`, `bomber_anim.png` | 32 × 16 (2 snímky) | Stříkač a Sprejovka (Lakovna) |
+| `blob_anim.png`, `ladle_anim.png` | 32 × 16 (2 snímky) | Tavenina a Licí robot (Slévárna) |
+| `shield_anim.png`, `spark_anim.png` | 32 × 16 (2 snímky) | Štítový dron a Jiskra (Jádro) |
+| `boss_painter_anim.png`, `boss_furnace_anim.png`, `boss_core_anim.png` | 64 × 32 (2 snímky) | bossové Lakýrník, Pec a Jádro |
+| `bullet_paint.png`, `bullet_fire.png` | 6 × 6 | kapka barvy, žhavá kapka |
+| `paint_puddle.png` | 16 × 16 | kaluž barvy (zpomalí robota) |
 
 ### Animace
 
@@ -76,6 +88,13 @@ Krátké retro zvuky (16bitové mono WAV, 22 050 Hz) složené z obdélníkové 
 | `boss_die.wav` | zničení bosse |
 | `blip.wav` | pohyb v menu |
 | `crate.wav` | zásah a rozbití bedny |
+| `paint.wav` | cáknutí barvy (Stříkač, Sprejovka, plechovky) |
+| `teleport.wav` | Jiskra nebo Jádro se přenese jinam |
+| `laser.wav` | laser bosse Jádro |
+| `fire.wav` | hod pánve, ohnivý kruh, rozpad Taveniny |
+| `grade.wav` | odhalení známky na obrazovce konce |
+| `record.wav` | nový rekord |
+| `shield.wav` | střela se odrazí od štítu |
 
 ## Jak assety znovu vygenerovat
 
@@ -93,5 +112,4 @@ Každý obrázek je v `make_sprites.py` zapsaný jako mřížka znaků a každý
 ## Co přijde později
 
 - hudba (klidná ve skladu, rychlejší v souboji s bossem),
-- animace (chůze robota, výbuchy jako sprity),
-- dlaždice a nepřátelé pro další patra.
+- výbuchy jako sprity.

@@ -5,7 +5,6 @@ class_name FloorGen
 ## Výsledek je jen „data“ (slovník); místnosti z nich staví room.gd.
 
 const DIRS := [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]
-const NAMES := ["SKLAD", "LAKOVNA", "SLÉVÁRNA", "JÁDRO"]   # názvy pater se opakují dokola
 const LIMIT := 3                    # mřížka -3..3 (7 × 7 polí), aby se vešla do minimapy
 const TILE := 16
 const DOOR_ENTRY := [Vector2i(8, 1), Vector2i(8, 9), Vector2i(1, 5), Vector2i(15, 5)]
@@ -23,7 +22,7 @@ const CRATE_SETS := [
 
 ## Název patra pro HUD, např. „PATRO 2 · LAKOVNA“.
 static func title(level: int) -> String:
-	return Lang.t("PATRO %d · %s") % [level, Lang.t(NAMES[(level - 1) % NAMES.size()])]
+	return Lang.t("PATRO %d · %s") % [level, Lang.t(FloorTheme.of(level)["name"])]
 
 
 ## level = číslo patra (1, 2, 3 …), owned = předměty, které robot už má
@@ -76,6 +75,7 @@ static func generate(rng: RandomNumberGenerator, level := 1, owned: Array = []) 
 			room["doors"] = doors
 			if room["type"] == "normal":
 				_fill_normal(room, rng)
+			_add_decor(room, rng)
 		_place_items(rooms, dead_ends[0], dead_ends[1], dead_ends[2], rng, owned)
 		return {"rooms": rooms}
 	push_error("FloorGen: patro se nepodařilo vytvořit")
@@ -149,10 +149,24 @@ static func _fill_normal(room: Dictionary, rng: RandomNumberGenerator) -> void:
 		if free.is_empty():
 			break
 		var t: Vector2i = free.pop_at(rng.randi_range(0, free.size() - 1))
-		var roll := rng.randf()
-		var kind := "drone" if roll < 0.45 else ("cart" if roll < 0.75 else "turret")
-		enemies.append({"kind": kind, "pos": tile_to_pos(t)})
+		enemies.append({
+			"kind": FloorTheme.pick_enemy(room["level"], rng),
+			"pos": tile_to_pos(t),
+			"elite": rng.randf() < FloorTheme.elite_chance(room["level"]),
+		})
 	room["enemies"] = enemies
+
+
+## Ozdoby na podlaze: 3–6 náhodných obrázků z obrázku ozdob patra (mimo bedny a střed).
+static func _add_decor(room: Dictionary, rng: RandomNumberGenerator) -> void:
+	var decor := []
+	for i in rng.randi_range(3, 6):
+		var t := Vector2i(rng.randi_range(1, 15), rng.randi_range(1, 9))
+		var pos := tile_to_pos(t)
+		if t == Vector2i(8, 5) or pos in room["crates"]:
+			continue
+		decor.append({"frame": rng.randi_range(0, 3), "pos": pos, "flip": rng.randf() < 0.5})
+	room["decor"] = decor
 
 
 ## Poklad: 2 předměty zdarma, ale robot si smí vzít jen jeden („choice“).

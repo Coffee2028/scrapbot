@@ -18,6 +18,8 @@ var level := 1             # číslo patra: čím hlouběji, tím víc životů 
 var level_speed := 1.0     # násobek rychlosti pohybu a střel podle patra
 var frames := 1            # kolik snímků animace má obrázek (vedle sebe)
 var anim_fps := 0.0        # snímků za sekundu (0 = snímek si nepřítel volí sám)
+var elite := false         # elitní nepřítel: dvakrát víc životů, větší a se zlatým nádechem
+var count_kill := true     # false = zničil se sám (Sprejovka), nepočítá se hráči do statistik
 var _anim := 0.0
 var _flash := 0.0
 var _dead := false
@@ -30,6 +32,10 @@ func setup(the_room: Node2D, the_player: Node2D) -> void:
 
 func _ready() -> void:
 	hp *= 1.0 + 0.3 * (level - 1)                       # každé patro +30 % životů
+	if elite:
+		hp *= 2.0
+		scale = Vector2.ONE * 1.2
+		modulate = Color(1.25, 1.05, 0.6)
 	max_hp = hp
 	level_speed = minf(1.0 + 0.08 * (level - 1), 1.6)   # a +8 % rychlosti (nejvýš +60 %)
 	sprite = Sprite2D.new()
@@ -85,10 +91,11 @@ func direction_to_player() -> Vector2:
 	return global_position.direction_to(player.global_position)
 
 
-## Zásah střelou nebo EMP náloží.
-func hit(damage: float, from_dir := Vector2.ZERO) -> void:
+## Zásah střelou nebo EMP náloží. pierce = projde i štítem (EMP).
+func hit(damage: float, from_dir := Vector2.ZERO, _pierce := false) -> void:
 	if _dead:
 		return
+	Stats.add_damage(minf(damage, hp))     # do statistik jen to, co nepřítel opravdu ztratil
 	hp -= damage
 	# číslo poškození, které vyletí nad nepřítele („1.6“ s čipem, „1“ bez něj)
 	Fx.float_text(get_parent(), position + Vector2(randf_range(-4, 4), -4),
@@ -105,15 +112,24 @@ func die() -> void:
 		return
 	_dead = true
 	remove_from_group("enemies")
+	if count_kill:
+		Stats.add_kill()
 	Sfx.play("explode")
 	Fx.explosion(get_parent(), position)
 	died.emit(self)
 	queue_free()
 
 
-## Vystřelí nepřátelskou střelu daným směrem.
-func shoot(dir: Vector2, speed := 70.0, life := 3.0) -> void:
+## Vystřelí nepřátelskou střelu daným směrem (tex = jiný vzhled, třeba kapka barvy).
+func shoot(dir: Vector2, speed := 70.0, life := 3.0, tex: Texture2D = null) -> Bullet:
 	if room == null:
-		return
+		return null
 	var b := Bullet.new().setup(position + dir * radius, dir * speed * level_speed, 1.0, life, false)
+	b.texture = tex
 	room.add_child(b)
+	return b
+
+
+## Nepřátelé v místnosti, které vyvolal boss (aby jich nebylo moc najednou).
+func minions() -> int:
+	return get_tree().get_nodes_in_group("minions").size()

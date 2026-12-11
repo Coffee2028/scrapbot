@@ -5,12 +5,15 @@ extends Area2D
 
 const TEX_PLAYER := preload("res://assets/sprites/bullet_player.png")
 const TEX_ENEMY := preload("res://assets/sprites/bullet_enemy.png")
+const PUDDLE := preload("res://scripts/paint_puddle.gd")
 
 var velocity := Vector2.ZERO
 var damage := 1.0
 var life := 0.7
 var from_player := true
 var homing := 0.0        # jak silně se stáčí k nepříteli (0 = vůbec)
+var texture: Texture2D   # jiný vzhled nepřátelské střely (barva, oheň); null = obyčejná
+var puddle := false      # kapka barvy od Stříkače: po zániku nechá na zemi kaluž
 var _done := false
 
 
@@ -28,7 +31,7 @@ func setup(pos: Vector2, vel: Vector2, dmg: float, lifetime: float, by_player: b
 
 func _ready() -> void:
 	var sprite := Sprite2D.new()
-	sprite.texture = TEX_PLAYER if from_player else TEX_ENEMY
+	sprite.texture = texture if texture else (TEX_PLAYER if from_player else TEX_ENEMY)
 	add_child(sprite)
 	var shape := CollisionShape2D.new()
 	var circle := CircleShape2D.new()
@@ -40,6 +43,8 @@ func _ready() -> void:
 	collision_mask = (1 | 4) if from_player else (1 | 2)
 	body_entered.connect(_on_body_entered)
 	add_to_group("bullets")
+	if from_player:
+		Stats.shots += 1          # přesnost = zásahy / výstřely
 
 
 func _physics_process(delta: float) -> void:
@@ -69,6 +74,8 @@ func _on_body_entered(body: Node) -> void:
 	if _done:
 		return
 	if from_player and body.has_method("hit"):
+		if body.is_in_group("enemies"):
+			Stats.hits += 1
 		body.hit(damage, velocity.normalized())
 	elif not from_player and body.has_method("take_damage"):
 		body.take_damage(1)
@@ -81,4 +88,6 @@ func pop() -> void:
 		return
 	_done = true
 	Fx.sparks(get_parent(), position, "turquoise" if from_player else "orange", 4, 40.0)
+	if puddle:
+		get_parent().add_child.call_deferred(PUDDLE.new().setup(position))   # odloženě: jsme uprostřed fyziky
 	queue_free()

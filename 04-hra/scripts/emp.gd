@@ -43,7 +43,7 @@ func _explode() -> void:
 		room.shake(5.0)
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e.global_position.distance_to(global_position) <= RADIUS + 8.0:
-			e.hit(DAMAGE, global_position.direction_to(e.global_position))
+			e.hit(DAMAGE, global_position.direction_to(e.global_position), true)   # EMP projde i štítem
 	for crate in get_tree().get_nodes_in_group("crates"):
 		if crate.global_position.distance_to(global_position) <= RADIUS:
 			if room and room.has_method("break_crate"):

@@ -116,4 +116,36 @@ n = np.convolve(noise(sec), np.ones(3) / 3, mode='same')
 s = n * 0.8 + square(slide(220, 90, sec), sec, 0.3) * 0.35
 save('crate', s * env(len(s), release=1.2), 0.45)
 
+# ---------- verze 0.4 (přidáno na konec, starší zvuky zůstanou stejné) ----------
+# cáknutí barvy: tlumený šum
+n = np.convolve(noise(0.18), np.ones(10) / 10, mode='same')
+save('paint', n * env(len(n), release=0.9), 0.9)
+
+# teleport jiskry: rychlé „fiuu“ nahoru
+s = square(slide(300, 2400, 0.14), 0.14, 0.3)
+save('teleport', s * env(len(s), release=0.5), 0.2)
+
+# laser jádra: bzučivý tón se zachvěním
+x = t(0.5)
+s = square(220 + 30 * np.sin(x * 60), 0.5, 0.5) * 0.6 + noise(0.5) * 0.15
+save('laser', s * env(len(s), attack=0.05, release=0.3), 0.3)
+
+# oheň (hod pánve, ohnivá vlna): šum s klesajícím tónem
+sec = 0.3
+s = np.convolve(noise(sec), np.ones(4) / 4, mode='same') * 0.7 + square(slide(200, 80, sec), sec) * 0.3
+save('fire', s * env(len(s), attack=0.03, release=0.7), 0.45)
+
+# odhalení známky: krátký zvonek
+s = square(slide(1600, 1500, 0.12), 0.12, 0.25)
+save('grade', s * env(len(s), release=0.5), 0.2)
+
+# nový rekord: vítězná fanfárka
+parts = [square(f, d, 0.5) for f, d in ((523, 0.08), (659, 0.08), (784, 0.08), (1047, 0.25))]
+s = np.concatenate(parts)
+save('record', s * env(len(s), release=0.3), 0.25)
+
+# střela se odrazí od štítu: kovové ťuknutí
+s = square(slide(2200, 1800, 0.06), 0.06, 0.15)
+save('shield', s * env(len(s), release=1.5), 0.2)
+
 print('zvuků:', len(list(OUT.glob('*.wav'))))

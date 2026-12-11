@@ -2,11 +2,11 @@
 
 [← Zpět na hlavní stránku](../README.md)
 
-Hratelný prototyp SCRAPBOTu v Godotu 4. Patra se náhodně generují a jdou donekonečna – za bossem Kladivem vede poklop o patro níž a každé další patro je těžší.
+Hratelný prototyp SCRAPBOTu v Godotu 4. Patra se náhodně generují a jdou donekonečna – za bossem vede poklop o patro níž a každé další patro je těžší. Každé ze čtyř pater (Sklad, Lakovna, Slévárna, Jádro) má vlastní vzhled, nepřátele a bosse; potom se kolo opakuje, ale silnější (MK.II, MK.III …).
 
 | | |
 |---|---|
-| **Verze** | 0.3.0 (prototyp) |
+| **Verze** | 0.4.0 (prototyp) |
 | **Jazyky** | čeština, angličtina (přepíná se v Nastavení) |
 | **Engine** | Godot 4.7.2 (Standard), GDScript, renderer Compatibility |
 | **Rozlišení** | 384 × 216 px (pixel art), okno 1152 × 648, **F11** = celá obrazovka |
@@ -72,17 +72,38 @@ Hlavní menu i pauza mají tlačítko **Nastavení**. Ukládá se do `%APPDATA%\
 
 ## Co prototyp obsahuje
 
-- **Nekonečná patra**, při každém pokusu jiná: start, běžné místnosti, pokladová místnost, obchod a místnost s bossem. První patro má 10 místností, každé další o jednu víc (nejvýš 15). Patra se jmenují Sklad, Lakovna, Slévárna a Jádro a pak se názvy opakují.
-- **Čím hlouběji, tím těžší:** nepřátelé i boss mají v každém dalším patře o 30 % víc životů a jsou o 8 % rychlejší (nejvýš o 60 %), každé druhé patro je v místnosti o nepřítele víc. Robot si mezi patry nechává životy, šrouby i předměty. Pokus končí až zničením robota.
-- **Zavřené dveře** – dokud robot nezničí všechny nepřátele v místnosti, nedostane se ven. U otevřených dveří robota jemně navede do středu průchodu, aby se nezasekl o roh zdi.
-- **3 druhy nepřátel a boss:**
+- **Nekonečná patra**, při každém pokusu jiná: start, běžné místnosti, pokladová místnost, obchod a místnost s bossem. První patro má 10 místností, každé další o jednu víc (nejvýš 15).
+- **Čtyři různá patra**, která se pak opakují dokola. Každé má vlastní podlahu, zdi, ozdoby na zemi, poletující částice, nepřátele, bosse a úvodní větu:
 
-| Nepřítel | Životy | Chování |
-|---|---|---|
-| Dron | 3 | pomalu letí k robotovi a kličkuje, zraní dotykem |
-| Vozík | 4 | jezdí sem a tam; když je s robotem v jedné řadě, zabliká a vyrazí |
-| Věžička | 5 | stojí na místě a střílí do čtyř stran, směr se postupně pootáčí |
-| **Kladivo** (boss) | 45 (+30 % za patro) | vysokozdvižný vozík: najíždí na robota, po nárazu do zdi rozhází kruh střel, mezi nájezdy střílí vějíře; pod polovinou života se rozzuří a zrychlí |
+| Patro | Vzhled a atmosféra | Nepřátelé | Boss |
+|---|---|---|---|
+| Sklad | šedý beton, olejové skvrny, palety, prach | Dron, Vozík, Věžička | Kladivo |
+| Lakovna | zelenošedé zdi, cákance a kaluže barvy, barevná mlha | Stříkač, Sprejovka (+ Dron, Věžička) | Lakýrník |
+| Slévárna | rezavé železo, žhavé praskliny, jiskry z pecí | Tavenina, Licí robot (+ Vozík, Stříkač) | Pec |
+| Jádro | tmavě modrá, plošné spoje, kabely, světélka dat | Štítový dron, Jiskra (+ Tavenina, Licí robot, Sprejovka) | Jádro |
+
+  Od 5. patra (druhé kolo) se v každém patře můžou objevit všichni nepřátelé.
+- **Čím hlouběji, tím těžší:** nepřátelé i boss mají v každém dalším patře o 30 % víc životů a jsou o 8 % rychlejší (nejvýš o 60 %), každé druhé patro je v místnosti o nepřítele víc. Od 3. patra přibývají **elitní nepřátelé** (zlatý nádech, dvojnásobek životů, vždy nechají šroub navíc) – na 3. patře 6 %, každé další o 6 % víc, nejvýš 40 %. V druhém kole pater jsou bossové **MK.II** (rychlejší útoky a víc střel naráz), ve třetím MK.III atd. Robot si mezi patry nechává životy, šrouby i předměty. Pokus končí až zničením robota.
+- **Zavřené dveře** – dokud robot nezničí všechny nepřátele v místnosti, nedostane se ven. U otevřených dveří robota jemně navede do středu průchodu, aby se nezasekl o roh zdi.
+- **9 druhů nepřátel a 4 bossové** (životy rostou o 30 % za patro):
+
+| Nepřítel | Patro | Životy | Chování |
+|---|---|---|---|
+| Dron | Sklad | 3 | pomalu letí k robotovi a kličkuje, zraní dotykem |
+| Vozík | Sklad | 4 | jezdí sem a tam; když je s robotem v jedné řadě, zabliká a vyrazí |
+| Věžička | Sklad | 5 | stojí na místě a střílí do čtyř stran, směr se postupně pootáčí |
+| Stříkač | Lakovna | 4 | drží se kousek od robota a stříká vějíř kapek barvy; některé kapky nechají kaluž, ve které robot jde pomaleji |
+| Sprejovka | Lakovna | 2 | rozběhne se k robotovi, zabliká a vybuchne do kruhu kapek; když ji robot rozstřílí dřív, zůstane jen kaluž |
+| Tavenina | Slévárna | 5 | poskakuje k robotovi; po zničení se rozpadne na dvě malé, rychlejší kapky |
+| Licí robot | Slévárna | 6 | hází pánev roztaveného kovu na místo, kde robot stojí (kroužek ukáže dopad), po dopadu se rozletí kruh žhavých kapek |
+| Štítový dron | Jádro | 5 | krouží kolem robota a míří na něj štítem; zepředu ho střely netrefí, je potřeba ho obejít (EMP projde vždy) |
+| Jiskra | Jádro | 2,5 | vystřelí trojici střel a teleportuje se kousek od robota (nové místo bliká); když je pryč, nejde trefit |
+| **Kladivo** (boss) | Sklad | 45 | vysokozdvižný vozík: najíždí na robota, po nárazu do zdi rozhází kruh střel, mezi nájezdy střílí vějíře |
+| **Lakýrník** (boss) | Lakovna | 55 | přejede pistolí obloukem kapek, hází plechovky barvy (kaluže), prudce se přesune a nechá za sebou pruh barvy |
+| **Pec** (boss) | Slévárna | 65 | ohnivé kruhy s mezerou (mezerou se dá proběhnout), hází pánve s kovem, vyplivne malé Taveniny |
+| **Jádro** (boss) | Jádro | 75 | otáčející se lasery (napřed tenké čáry ukážou, kudy povedou), spirála střel, vyvolá Jiskry (od MK.II i Štítový dron); po každém útoku se přenese jinam |
+
+  Každý boss se pod polovinou životů rozzuří (rychlejší a víc střel) a nikdy nepoužije stejný útok dvakrát za sebou. Když boss padne, jeho pomocníci zmizí s ním.
 
 - **Animace:** robot střídá nohy při chůzi a občas mrkne, dronu se točí vrtule, vozíku jedou pásy, věžičce se před výstřelem rozžhaví jádro a bossovi se točí kola. Snímky jsou vedle sebe v jednom obrázku (`*_anim.png`) a Godot je rozdělí přes `hframes`.
 - **Věci na zemi:** článek baterie (+1 život), šroub (peníze), EMP nálož (nálož navíc).
@@ -109,8 +130,19 @@ Hlavní menu i pauza mají tlačítko **Nastavení**. Ukládá se do `%APPDATA%\
   - **obchod** – tři předměty za 6–11 šroubů, článek baterie za 3 a EMP nálož za 4 šrouby,
   - **boss** – po poražení nechá předmět zdarma nad poklopem,
   - **vzácně** z rozbité bedny (3 %) nebo za vyčištění místnosti (4 %).
-- **HUD:** články baterie (životy), šrouby, EMP nálože s proužkem nabíjení, název patra, minimapa, číslo pokusu a ukazatel života bosse.
-- **Menu:** hlavní menu (s nejhlubším dosaženým patrem), pauza a obrazovka prohry („Robot zničen“ s patrem, kam robot došel).
+- **HUD:** články baterie (životy), šrouby, EMP nálože s proužkem nabíjení, název patra, minimapa, **živé statistiky** (kolik nepřátel robot zničil a jeho aktuální DPS) a ukazatel života bosse s jeho jménem.
+- **Menu:** hlavní menu (s počtem pokusů a nejlepší známkou), pauza, obrazovka prohry a **Rekordy**.
+- **Známky za pokus:** po zničení robota se postupně odhalí výsledky pokusu a ke každému známka **S / A / B / C / D**, nakonec velká celková známka (průměr). Když hráč překoná svůj rekord, u hodnoty svítí **REKORD!** a zahraje fanfárka.
+
+| Hodnota | C od | B od | A od | S od |
+|---|---|---|---|---|
+| Patro | 2 | 3 | 5 | 7 |
+| Zničeno nepřátel | 15 | 35 | 70 | 120 |
+| Poškození | 40 | 120 | 300 | 600 |
+| Nejvyšší DPS (poškození za sekundu, počítané za poslední 2 s) | 3,5 | 5 | 8 | 12 |
+| Přesnost (kolik % střel trefí nepřítele) | 40 % | 55 % | 70 % | 85 % |
+
+- **Rekordy** (tlačítko v hlavním menu): nejlepší pokus (nejhlubší patro, nejvíc zničených nepřátel, poškození, nejvyšší DPS, přesnost, nejdelší pokus, nejlepší známka) a součty za všechny pokusy (pokusy, zničení nepřátelé, poškození, poražení bossové, čas ve hře). Přesnost se do rekordů počítá až od 30 výstřelů v pokusu.
 - **Pohodlí:** když robot stojí u podstavce, ukáže se název a účinek předmětu. Předměty a zboží v obchodě se berou až tlačítkem **Vzít / koupit** (F / RB), takže je hráč omylem nekoupí, když jde kolem. Šrouby, baterie a nálože zdarma robot sebere, když přes ně projde. Nad zasaženým nepřítelem vyskočí číslo poškození. Pauza ukazuje ikony všech předmětů, patro a šrouby.
 - **Statistiky** pro ověření hypotéz (viz níže).
 
@@ -134,7 +166,13 @@ Uzel ohlásí, že se něco stalo (**signál**), a jiný uzel na to zareaguje. P
 
 ### Dědičnost nepřátel
 
-Všichni nepřátelé dědí ze společného skriptu `enemy.gd` (`extends Enemy`). Ten umí životy, zásah, odhození, blikání po objevení a výstřel. Každý druh nepřítele si pak doplní jen svou funkci `think()`, tedy co má dělat každý snímek.
+Všichni nepřátelé dědí ze společného skriptu `enemy.gd` (`extends Enemy`). Ten umí životy, zásah, odhození, blikání po objevení, výstřel a elitní verzi. Každý druh nepřítele si pak doplní jen svou funkci `think()`, tedy co má dělat každý snímek.
+
+Bossové dědí ještě o stupeň výš z `boss.gd` (`extends Boss`, který sám dědí z `Enemy`). Ten přidává věci společné všem bossům: velké tělo, rozzuření pod polovinou životů, `pace()` (rychlost útoků podle rozzuření a kola pater), `extra()` (střely navíc v MK.II …) a pomocné útoky `ring()` (kruh střel), `fan()` (vějíř) a `summon()` (vyvolání pomocníka).
+
+### Vzhled pater (`floor_theme.gd`)
+
+Seznam čtyř pater: obrázky podlahy, zdí a ozdob, barva poletujících částic, nepřátelé s vahami (čím větší číslo, tím častější), boss a texty (úvodní věta, cíl, zpráva po poražení bosse). `room.gd` si podle čísla patra vezme správné patro a místnost z něj postaví; `floor_gen.gd` z něj losuje nepřátele.
 
 ### Fyzikální vrstvy
 
@@ -154,7 +192,7 @@ Každá věc patří do jedné vrstvy a „vidí“ jen některé další vrstvy
 1. Začne startovní místností uprostřed mřížky 7 × 7.
 2. Náhodně přidává sousední místnosti, dokud jich není 9 + číslo patra (nejvýš 15). Nová místnost smí sousedit jen s jednou existující, takže nevzniknou kruhy ani shluky.
 3. Najde slepé uličky (místnosti s jedněmi dveřmi). Nejvzdálenější od startu (aspoň 3 místnosti daleko) dostane bosse, další dvě se stanou pokladovou místností a obchodem.
-4. Do běžných místností rozmístí bedny a nepřátele – čím dál od startu a čím hlubší patro, tím víc (nejvýš 8). Nepřátelé se nikdy neobjeví hned u dveří.
+4. Do běžných místností rozmístí bedny a nepřátele – čím dál od startu a čím hlubší patro, tím víc (nejvýš 8). Druh nepřítele losuje podle patra (`floor_theme.gd`), některé udělá elitní. Nepřátelé se nikdy neobjeví hned u dveří. Do každé místnosti přidá 3–6 ozdob na podlahu.
 5. Vybere 6 předmětů pro patro: 2 do pokladu, 3 do obchodu a 1 pro bosse.
 
 Patro je zatím jen slovník (`Dictionary`) s daty. Skutečná místnost se postaví (`room.gd`) až ve chvíli, kdy do ní robot vejde. Co se v ní změní (vyčištění, sebrané věci, rozbité bedny), se zapíše zpátky do dat, takže po návratu vypadá stejně.
@@ -174,9 +212,12 @@ Hra má čtyři stavy: **TITLE** (hlavní menu) → **PLAYING** (hraje se) ⇄ *
 ├── scripts/
 │   ├── game.gd              řízení hry: menu → hra → pauza → konec, přechody mezi místnostmi
 │   ├── floor_gen.gd         generátor patra
+│   ├── floor_theme.gd       vzhled, nepřátelé a boss každého patra
 │   ├── room.gd              jedna místnost: podlaha, zdi, dveře, bedny, nepřátelé, odměny
 │   ├── player.gd            robot: pohyb, střelba, životy, účinky předmětů
 │   ├── bullet.gd            střela robota i nepřátel (včetně samonavádění)
+│   ├── lob.gd               hozená věc (pánev, plechovka): letí obloukem, po dopadu kruh střel
+│   ├── paint_puddle.gd      kaluž barvy, která zpomalí robota
 │   ├── emp.gd               EMP nálož
 │   ├── crate.gd             bedna (rozstřílení, prasklina)
 │   ├── pickup.gd            věci na zemi (baterie, šroub, EMP)
@@ -185,21 +226,31 @@ Hra má čtyři stavy: **TITLE** (hlavní menu) → **PLAYING** (hraje se) ⇄ *
 │   ├── lang.gd              překlady (čeština → angličtina)
 │   ├── hud.gd               horní lišta
 │   ├── minimap.gd           minimapa
-│   ├── menus.gd             hlavní menu, pauza, prohra, nastavení, ovládání
+│   ├── menus.gd             hlavní menu, pauza, prohra se známkami, rekordy, nastavení, ovládání
 │   ├── fx.gd                efekty: jiskry, výbuchy, plovoucí text
 │   ├── settings.gd          (autoload) nastavení – jazyk, zvuk, okno, ovládání
 │   ├── controls.gd          (autoload) ovládání – klávesnice a ovladač, přemapování, vibrace
-│   ├── stats.gd             (autoload) statistiky pro hypotézy
+│   ├── stats.gd             (autoload) statistiky pro hypotézy, známky a rekordy
 │   ├── sfx.gd               (autoload) přehrávání zvuků
 │   └── enemies/
 │       ├── enemy.gd         společný základ všech nepřátel
 │       ├── drone.gd         dron
 │       ├── cart.gd          vozík
 │       ├── turret.gd        věžička
-│       └── boss_forklift.gd boss Kladivo
+│       ├── sprayer.gd       Stříkač
+│       ├── bomber.gd        Sprejovka
+│       ├── blob.gd          Tavenina
+│       ├── ladle.gd         Licí robot
+│       ├── shield_drone.gd  Štítový dron
+│       ├── spark.gd         Jiskra
+│       ├── boss.gd          společný základ bossů
+│       ├── boss_forklift.gd boss Kladivo
+│       ├── boss_painter.gd  boss Lakýrník
+│       ├── boss_furnace.gd  boss Pec
+│       └── boss_core.gd     boss Jádro
 ├── assets/
-│   ├── sprites/             36 obrázků v pixel artu (z toho 5 animací)
-│   └── sfx/                 13 zvukových efektů
+│   ├── sprites/             58 obrázků v pixel artu (z toho 14 animací)
+│   └── sfx/                 20 zvukových efektů
 └── screenshoty/             obrázky do tohoto README (Godot je ignoruje díky .gdignore)
 ```
 
@@ -211,9 +262,13 @@ Soubory `.import` a `.uid` vytváří Godot sám. Patří do gitu a nemají se m
 |---|---|
 | životy a rychlost nepřátel | `scripts/enemies/*.gd` (`hp`, `SPEED` …) |
 | o kolik jsou nepřátelé silnější v dalším patře | `enemy.gd` → `_ready()` |
+| kteří nepřátelé jsou v patře a jak často | `floor_theme.gd` → `"enemies"` |
+| šance na elitního nepřítele | `floor_theme.gd` → `elite_chance()` |
+| o kolik jsou bossové MK.II silnější | `boss.gd` → `pace()`, `extra()` |
+| hranice známek | `stats.gd` → `LIMITS` |
 | počet nepřátel v místnosti | `floor_gen.gd` → `_fill_normal()` |
 | počet místností | `floor_gen.gd` → `room_count` v `generate()` |
-| názvy pater | `floor_gen.gd` → `NAMES` |
+| názvy, vzhled a úvodní věty pater | `floor_theme.gd` → `ALL` |
 | doba nabíjení EMP | `player.gd` → `emp_recharge` |
 | šance na vzácný předmět | `room.gd` → `RARE_ITEM_ROOM`, `RARE_ITEM_CRATE` |
 | životy, rychlost a střelba robota | `player.gd` → `max_cells`, `speed`, `fire_delay`, `damage` |
@@ -231,8 +286,8 @@ Hra sama zapisuje data, která jsou potřeba k ověření [hypotéz z ideového 
 **Kde data najdu:** `%APPDATA%\SCRAPBOT\` (složku otevře i tlačítko **Složka se statistikami** v pauze).
 
 - `pokusy.csv` – jeden řádek = jeden pokus. Dá se otevřít v Excelu (oddělovač je středník).
-- `stats.cfg` – souhrn: počet všech pokusů, kolikrát byl poražen boss, pokus, ve kterém byl boss poražen poprvé, a nejhlubší patro.
-- `pokusy_v01.csv` – data z verze 0.1, pokud nějaká byla. Nová verze má v CSV dva sloupce navíc, proto starý soubor odloží a začne nový.
+- `stats.cfg` – souhrn: počet všech pokusů, kolikrát byl poražen boss, pokus, ve kterém byl boss poražen poprvé, nejhlubší patro, rekordy a součty za všechny pokusy.
+- `pokusy_v01.csv`, `pokusy_v02.csv` … – data ze starších verzí. Když nová verze přidá do CSV sloupce, starý soubor odloží pod dalším volným číslem a začne nový, aby se v Excelu nepomíchaly sloupce.
 
 | Sloupec v `pokusy.csv` | Význam |
 |---|---|
@@ -246,6 +301,11 @@ Hra sama zapisuje data, která jsou potřeba k ověření [hypotéz z ideového 
 | `predmety` | sebrané předměty |
 | `patro` | do kterého patra robot došel |
 | `porazeni_bossove` | kolikrát v pokusu porazil bosse |
+| `zniceno` | kolik nepřátel robot zničil |
+| `poskozeni` | kolik poškození robot způsobil |
+| `max_dps` | nejvyšší poškození za sekundu (průměr za 2 s) |
+| `presnost_pct` | kolik % střel trefilo nepřítele |
+| `znamka` | celková známka pokusu (S/A/B/C/D) |
 
 - **Hypotéza 1** (aspoň 3 pokusy za jedno hraní): nejvyšší hodnota `pokus_od_spusteni` při každém hraní.
 - **Hypotéza 2** (boss poražený nejpozději ve 3. pokusu): hodnota `pokus` u prvního řádku, kde je `porazeni_bossove` aspoň 1.
@@ -254,6 +314,5 @@ Hra sama zapisuje data, která jsou potřeba k ověření [hypotéz z ideového 
 
 ## Známá omezení prototypu
 
-- Ve všech patrech je stejný boss (Kladivo, jen silnější) a stejná grafika – názvy pater se mění, vzhled zatím ne.
 - Zatím bez hudby, jen zvukové efekty.
 - Grafika a zvuky jsou prototypové, vygenerované skripty (viz [03 – Assety](../03-assety/README.md)).

@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## Horní lišta během hry: baterie (životy), šrouby, EMP nálože, název patra,
-## číslo pokusu, minimapa, ukazatel životů bosse a krátké zprávy.
+## živé statistiky pokusu (zničení nepřátelé, DPS), minimapa, ukazatel životů bosse
+## a krátké zprávy.
 
 const T_CELL_FULL := preload("res://assets/sprites/hud_cell_full.png")
 const T_CELL_EMPTY := preload("res://assets/sprites/hud_cell_empty.png")
@@ -20,6 +21,7 @@ var hint_label: Label
 var minimap: Control
 var boss_box: Control
 var boss_bar: ProgressBar
+var boss_name: Label
 var boss: Node
 var _player: Node
 var _banner_tween: Tween
@@ -72,8 +74,9 @@ func _ready() -> void:
 	boss_box.position = Vector2(132, 26)
 	boss_box.visible = false
 	root.add_child(boss_box)
-	var boss_name := _label(boss_box, Vector2(0, -2), "KLADIVO", 6, Color(1, 0.55, 0.3))
-	boss_name.size = Vector2(120, 8)
+	boss_name = _label(boss_box, Vector2(-30, -2), "KLADIVO", 6, Color(1, 0.55, 0.3))
+	boss_name.size = Vector2(60, 8)
+	boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	boss_bar = ProgressBar.new()
 	boss_bar.show_percentage = false
 	boss_bar.position = Vector2(34, 1)
@@ -112,6 +115,7 @@ func _label(parent: Node, pos: Vector2, text: String, size := 8, color := Color.
 
 
 func _process(_delta: float) -> void:
+	run_label.text = tr("Zničeno: %d   DPS: %.1f") % [Stats.kills, Stats.dps()]
 	if boss_box.visible:
 		if is_instance_valid(boss):
 			boss_bar.value = boss.hp
@@ -141,16 +145,13 @@ func update_player(player: Node) -> void:
 	screws_label.text = str(player.screws)
 
 
-func set_run(run_number: int) -> void:
-	run_label.text = tr("Pokus #%d") % run_number
-
-
 func update_map(rooms: Dictionary, current: Vector2i) -> void:
 	minimap.update_map(rooms, current)
 
 
 func show_boss(the_boss: Node) -> void:
 	boss = the_boss
+	boss_name.text = boss.title()
 	boss_bar.max_value = boss.max_hp if boss.max_hp > 0.0 else boss.hp
 	boss_bar.value = boss.hp
 	boss_box.visible = true

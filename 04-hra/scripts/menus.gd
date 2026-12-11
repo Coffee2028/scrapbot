@@ -1,5 +1,6 @@
 extends CanvasLayer
-## Obrazovky mimo hru: hlavní menu, pauza, zničení robota, nastavení a ovládání.
+## Obrazovky mimo hru: hlavní menu, pauza, zničení robota (se známkami), rekordy,
+## nastavení a ovládání.
 ## Ovládají se myší, klávesnicí (šipky + Enter) i ovladačem (D-pad + A).
 ## Esc nebo B na ovladači vrací z Nastavení a Ovládání o obrazovku zpět.
 ## Texty jsou česky; v angličtině je Godot přeloží sám (viz lang.gd).
@@ -13,7 +14,8 @@ signal quit_pressed
 const T_PLAYER := preload("res://assets/sprites/player.png")
 const TURQUOISE := Color(0.1, 0.9, 0.82)
 const ORANGE := Color(0.95, 0.45, 0.17)
-const ROBOT_Y := 2.0           # robot na úvodní obrazovce (uvnitř mezery pod nadpisem)
+const GOLD := Color(1.0, 0.82, 0.25)
+const ROBOT_Y := -2.0          # robot na úvodní obrazovce (uvnitř mezery pod nadpisem)
 
 var screen: Control
 var theme_res: Theme
@@ -77,11 +79,12 @@ func hide_all() -> void:
 
 func show_title() -> void:
 	var box := _new_screen(Color(0.04, 0.045, 0.065, 1.0))
-	_text(box, "SCRAPBOT", 30, TURQUOISE)
+	box.add_theme_constant_override("separation", 2)     # 4 tlačítka + 2 řádky textu se musí vejít
+	_text(box, "SCRAPBOT", 26, TURQUOISE)
 	_text(box, "CESTA DO JÁDRA", 8, Color(0.7, 0.75, 0.82))
 	# robot leží uvnitř mezery, takže se s ní posune, i když v menu přibude tlačítko
 	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(0, 38)
+	gap.custom_minimum_size = Vector2(0, 33)
 	box.add_child(gap)
 	_robot = TextureRect.new()
 	_robot.texture = T_PLAYER
@@ -91,17 +94,17 @@ func show_title() -> void:
 	_robot.position = Vector2(176, ROBOT_Y)
 	gap.add_child(_robot)
 	var play := _button(box, "HRÁT", play_pressed)
+	_button(box, "REKORDY", Signal()).pressed.connect(show_records)
 	_button(box, "NASTAVENÍ", Signal()).pressed.connect(_open_settings.bind(show_title))
 	_button(box, "KONEC", quit_pressed)
 	var info := tr("Pokusů celkem: %d") % Stats.total_runs
-	if Stats.boss_kills > 0:
-		info += "   ·   " + tr("Kladivo poraženo: %d×") % Stats.boss_kills
 	if Stats.best_floor > 1:
 		info += "   ·   " + tr("Nejhlubší patro: %d") % Stats.best_floor
-	_spacer(box, 4)
+	if Stats.records.has("grade"):
+		info += "   ·   " + tr("Nejlepší známka: %s") % Stats.GRADES[Stats.records["grade"]]
 	_text(box, info, 6, Color(0.5, 0.55, 0.62))
 	_text(box, Controls.hint(), 6, Color(0.5, 0.55, 0.62))
-	_footer(tr("Prototyp") + " v0.3  ·  4ITE PHR  ·  Jakub Steinz (Coffee2028)")
+	_footer(tr("Prototyp") + " v0.4  ·  4ITE PHR  ·  Jakub Steinz (Coffee2028)")
 	play.grab_focus()
 
 
@@ -136,24 +139,156 @@ func show_pause(player: Node = null) -> void:
 	resume.grab_focus()
 
 
-func show_game_over(rooms: int, items: Array[String]) -> void:
-	var box := _new_screen(Color(0.06, 0.02, 0.02, 0.85))
-	_text(box, "ROBOT ZNIČEN", 20, ORANGE)
-	_text(box, tr("Došel jsi do patra %d") % Stats.floor_reached, 8, Color(0.95, 0.95, 1.0))
-	_text(box, "%s   ·   %s   ·   %s" % [tr("Pokus #%d") % Stats.run_number,
-		tr("čas %s") % Stats.format_time(Stats.run_seconds()), tr("vyčištěno místností: %d") % rooms],
-		6, Color(0.8, 0.8, 0.85))
-	if not items.is_empty():
+func show_game_over() -> void:
+	var run: Dictionary = Stats.last_run
+	var box := _new_screen(Color(0.06, 0.02, 0.02, 0.88))
+	box.add_theme_constant_override("separation", 2)
+	_text(box, "ROBOT ZNIČEN", 16, ORANGE)
+	_text(box, "%s   ·   %s   ·   %s   ·   %s" % [tr("Pokus #%d") % Stats.run_number,
+		tr("čas %s") % Stats.format_time(run["seconds"]), tr("vyčištěno místností: %d") % Stats.rooms_cleared,
+		tr("poražení bossové: %d") % Stats.run_boss_kills], 6, Color(0.75, 0.75, 0.8))
+	_spacer(box, 2)
+	# tabulka: co, kolik, známka, případně „REKORD!“ – řádky se ukazují postupně
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 18)
+	box.add_child(row)
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 0)
+	row.add_child(grid)
+	var v: Dictionary = run["values"]
+	var shown := [
+		["floor", "Patro", str(v["floor"])],
+		["kills", "Zničeno nepřátel", str(v["kills"])],
+		["damage", "Poškození", "%d" % v["damage"]],
+		["dps", "Nejvyšší DPS", "%.1f" % v["dps"]],
+		["accuracy", "Přesnost", "%d %%" % v["accuracy"]],
+	]
+	var reveal: Array[Array] = []
+	for r in shown:
+		var cells: Array = [
+			_cell(grid, r[1], 7, Color(0.8, 0.82, 0.88)),
+			_cell(grid, r[2], 7, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT),
+			_cell(grid, Stats.GRADES[run["grades"][r[0]]], 8, _grade_color(run["grades"][r[0]])),
+			_cell(grid, "REKORD!" if r[0] in run["new_records"] else "", 5, GOLD),
+		]
+		reveal.append(cells)
+	# celková známka vpravo, velká
+	var overall_box := VBoxContainer.new()
+	overall_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(overall_box)
+	_text(overall_box, "ZNÁMKA", 6, Color(0.7, 0.72, 0.78))
+	var big := _text(overall_box, Stats.GRADES[run["overall"]], 28, _grade_color(run["overall"]))
+	var big_record := _text(overall_box, "NEJLEPŠÍ!" if "grade" in run["new_records"] else "", 5, GOLD)
+	reveal.append([big, big_record])
+	for cells in reveal:
+		for c in cells:
+			c.modulate.a = 0.0
+	if not Stats.items_taken.is_empty():
 		var names := []
-		for n in items:
+		for n in Stats.items_taken:
 			names.append(tr(n))
 		var l := _text(box, tr("Předměty: ") + ", ".join(names), 6, Color(0.6, 0.65, 0.72))
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # s hodně předměty by se nevešly
-	_spacer(box, 8)
+	_spacer(box, 4)
 	var again := _button(box, "ZNOVU", restart_pressed)
 	_button(box, "HLAVNÍ MENU", menu_pressed)
 	_text(box, tr("%s: rychlý restart") % Controls.key_name("restart"), 6, Color(0.5, 0.55, 0.62))
 	_delay_focus(box, again)
+	_reveal(reveal, not run["new_records"].is_empty())
+
+
+## Postupné odhalení řádků se známkami (pro radost): cink, cink, cink … a nakonec velká známka.
+func _reveal(rows: Array[Array], record: bool) -> void:
+	var tw := screen.create_tween()
+	for i in rows.size():
+		var last := i == rows.size() - 1
+		tw.tween_interval(0.5 if last else 0.22)
+		for c in rows[i]:
+			tw.parallel().tween_property(c, "modulate:a", 1.0, 0.12)
+		if last:
+			var big: Label = rows[i][0]
+			tw.tween_callback(func():
+				big.pivot_offset = big.size / 2.0
+				big.scale = Vector2(2.2, 2.2)
+				big.create_tween().tween_property(big, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK)
+				Sfx.play("record" if record else "item"))
+		else:
+			tw.tween_callback(Sfx.play.bind("grade", -4.0, 0.0))
+
+
+func _cell(grid: Control, text: String, size: int, color: Color,
+		align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.horizontal_alignment = align
+	l.label_settings = Fx.small_text(color, size)
+	grid.add_child(l)
+	return l
+
+
+func _grade_color(g: int) -> Color:
+	return [Color(0.55, 0.57, 0.62), ORANGE, Color(0.45, 0.88, 0.4), TURQUOISE, GOLD][g]
+
+
+## ---------- rekordy ----------
+
+func show_records() -> void:
+	var box := _new_screen(Color(0.03, 0.035, 0.05, 0.96))
+	_back = show_title
+	_text(box, "REKORDY", 12, GOLD)
+	_spacer(box, 2)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 30)
+	box.add_child(row)
+	var r := Stats.records
+	var best := _record_column(row, "NEJLEPŠÍ POKUS")
+	_record_row(best, "Nejhlubší patro", str(Stats.best_floor) if Stats.best_floor > 0 else "–")
+	_record_row(best, "Zničeno nepřátel", str(r["kills"]) if r.has("kills") else "–")
+	_record_row(best, "Poškození", "%d" % r["damage"] if r.has("damage") else "–")
+	_record_row(best, "Nejvyšší DPS", "%.1f" % r["dps"] if r.has("dps") else "–")
+	_record_row(best, "Přesnost", "%d %%" % r["accuracy"] if r.has("accuracy") else "–")
+	_record_row(best, "Nejdelší pokus", Stats.format_time(r["seconds"]) if r.has("seconds") else "–")
+	_record_row(best, "Nejlepší známka", Stats.GRADES[r["grade"]] if r.has("grade") else "–",
+		_grade_color(r.get("grade", 0)) if r.has("grade") else Color.WHITE)
+	var t := Stats.totals
+	var all := _record_column(row, "CELKEM")
+	_record_row(all, "Pokusy", str(Stats.total_runs))
+	_record_row(all, "Zničeno nepřátel", str(t.get("kills", 0)))
+	_record_row(all, "Poškození", "%d" % t.get("damage", 0.0))
+	_record_row(all, "Poražení bossové", str(Stats.boss_kills))
+	_record_row(all, "Čas ve hře", _long_time(t.get("seconds", 0)))
+	_spacer(box, 6)
+	var back := _button(box, "ZPĚT", Signal())
+	back.pressed.connect(show_title)
+	back.grab_focus()
+
+
+func _record_column(row: Control, title: String) -> GridContainer:
+	var col := VBoxContainer.new()
+	row.add_child(col)
+	_text(col, title, 7, TURQUOISE)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 0)
+	col.add_child(grid)
+	return grid
+
+
+func _record_row(grid: Control, label: String, value: String, color := Color.WHITE) -> void:
+	_cell(grid, label, 7, Color(0.75, 0.78, 0.85))
+	_cell(grid, value, 7, color, HORIZONTAL_ALIGNMENT_RIGHT)
+
+
+## Čas ve hře: „12:05“ nebo s hodinami „1:02:05“.
+func _long_time(seconds: int) -> String:
+	if seconds < 3600:
+		return Stats.format_time(seconds)
+	return "%d:%02d:%02d" % [seconds / 3600, seconds / 60 % 60, seconds % 60]
 
 
 ## ---------- nastavení ----------
