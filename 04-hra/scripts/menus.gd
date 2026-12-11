@@ -12,6 +12,8 @@ signal menu_pressed
 signal quit_pressed
 
 const T_PLAYER := preload("res://assets/sprites/player.png")
+const T_BUTTON := preload("res://assets/sprites/ui_button.png")   # 3 plechy: normální, vybraný, zmáčknutý
+const MENU_BG := preload("res://scripts/menu_bg.gd")
 const TURQUOISE := Color(0.1, 0.9, 0.82)
 const ORANGE := Color(0.95, 0.45, 0.17)
 const GOLD := Color(1.0, 0.82, 0.25)
@@ -20,6 +22,8 @@ const ROBOT_Y := -2.0          # robot na úvodní obrazovce (uvnitř mezery pod
 var screen: Control
 var theme_res: Theme
 var _robot: TextureRect
+var _arm: ColorRect              # robot na úvodní obrazovce občas zamává
+var _title: Label                # nápis SCRAPBOT – neon občas zabliká
 var _t := 0.0
 var _back := Callable()          # co udělá Esc / B / tlačítko ZPĚT na téhle obrazovce
 var _settings_back := Callable() # odkud se přišlo do nastavení (hlavní menu nebo pauza)
@@ -37,6 +41,12 @@ func _process(delta: float) -> void:
 	_t += delta
 	if is_instance_valid(_robot):
 		_robot.position.y = ROBOT_Y + sin(_t * 2.5) * 3.0
+		var wave := fmod(_t, 4.0) < 1.3                      # každé 4 s zamává
+		var target := -2.5 + sin(_t * 14.0) * 0.45 if wave else 0.15
+		_arm.rotation = lerpf(_arm.rotation, target, 1.0 - exp(-12.0 * delta))
+	if is_instance_valid(_title):
+		var f := fmod(_t, 5.0)                               # neon: dvě krátká bliknutí za 5 s
+		_title.modulate.a = 0.45 if (f < 0.07 or (f > 0.15 and f < 0.2)) else 1.0
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -80,7 +90,7 @@ func hide_all() -> void:
 func show_title() -> void:
 	var box := _new_screen(Color(0.04, 0.045, 0.065, 1.0))
 	box.add_theme_constant_override("separation", 2)     # 4 tlačítka + 2 řádky textu se musí vejít
-	_text(box, "SCRAPBOT", 26, TURQUOISE)
+	_title = _text(box, "SCRAPBOT", 26, TURQUOISE)
 	_text(box, "CESTA DO JÁDRA", 8, Color(0.7, 0.75, 0.82))
 	# robot leží uvnitř mezery, takže se s ní posune, i když v menu přibude tlačítko
 	var gap := Control.new()
@@ -93,6 +103,17 @@ func show_title() -> void:
 	_robot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_robot.position = Vector2(176, ROBOT_Y)
 	gap.add_child(_robot)
+	_arm = ColorRect.new()                     # ruka: ocelová tyčka s dlaní, točí se v rameni
+	_arm.color = Color(0.42, 0.45, 0.5)
+	_arm.size = Vector2(3, 9)
+	_arm.position = Vector2(26, 15)
+	_arm.pivot_offset = Vector2(1.5, 0)
+	var hand := ColorRect.new()
+	hand.color = Color(0.1, 0.9, 0.82)
+	hand.size = Vector2(4, 3)
+	hand.position = Vector2(-0.5, 8)
+	_arm.add_child(hand)
+	_robot.add_child(_arm)
 	var play := _button(box, "HRÁT", play_pressed)
 	_button(box, "REKORDY", Signal()).pressed.connect(show_records)
 	_button(box, "NASTAVENÍ", Signal()).pressed.connect(_open_settings.bind(show_title))
@@ -440,9 +461,9 @@ func _new_screen(bg: Color) -> VBoxContainer:
 	screen.set_anchors_preset(Control.PRESET_FULL_RECT)
 	screen.theme = theme_res
 	add_child(screen)
-	var back := ColorRect.new()
-	back.color = bg
-	back.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var back := MENU_BG.new()
+	back.bg = bg
+	back.full = bg.a >= 1.0          # neprůhledné pozadí = úvodní obrazovka s celou továrnou
 	screen.add_child(back)
 	var box := VBoxContainer.new()
 	box.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -476,7 +497,7 @@ func _button(box: Control, text: String, sig: Signal) -> Button:
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	if not sig.is_null():
 		b.pressed.connect(func(): sig.emit())
-	b.pressed.connect(func(): Sfx.play("blip"))
+	b.pressed.connect(func(): Sfx.play("clunk"))
 	b.focus_entered.connect(func(): Sfx.play("blip", -10.0, 0.0))
 	box.add_child(b)
 	return b
@@ -510,18 +531,10 @@ func _delay_focus(box: Control, button: Button) -> void:
 func _make_theme() -> Theme:
 	var t := Theme.new()
 	t.default_font_size = 8
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.1, 0.11, 0.15, 0.95)
-	normal.border_color = Color(0.25, 0.27, 0.33)
-	normal.set_border_width_all(1)
-	normal.set_corner_radius_all(3)
-	normal.content_margin_top = 3
-	normal.content_margin_bottom = 3
-	var focus := normal.duplicate()
-	focus.bg_color = Color(0.06, 0.3, 0.29, 0.95)
-	focus.border_color = TURQUOISE
-	var pressed := focus.duplicate()
-	pressed.bg_color = Color(0.1, 0.55, 0.5)
+	# tlačítka = nýtované plechy; zmáčknuté se zamáčkne dolů (i s nápisem)
+	var normal := _plate(0, 2, 4)
+	var focus := _plate(1, 2, 4)
+	var pressed := _plate(2, 4, 2)
 	for state in ["normal", "disabled"]:
 		t.set_stylebox(state, "Button", normal)
 	t.set_stylebox("hover", "Button", focus)
@@ -536,8 +549,51 @@ func _make_theme() -> Theme:
 	t.set_type_variation("SmallButton", "Button")
 	t.set_font_size("font_size", "SmallButton", 6)
 	for state in ["normal", "disabled", "hover", "focus", "pressed"]:
-		var small: StyleBoxFlat = t.get_stylebox(state, "Button").duplicate()
-		small.content_margin_top = 1
-		small.content_margin_bottom = 1
+		var small: StyleBoxTexture = t.get_stylebox(state, "Button").duplicate()
+		small.content_margin_top = 1 if state == "pressed" else 0      # nápis o 1 px níž, když je zmáčknuté
+		small.content_margin_bottom = 1 if state == "pressed" else 2
 		t.set_stylebox(state, "SmallButton", small)
+	# posuvníky hlasitosti: tmavá drážka v plechu, tyrkysová náplň, ocelová páčka
+	var slot := StyleBoxFlat.new()
+	slot.bg_color = Color(0.04, 0.04, 0.06)
+	slot.border_color = Color(0.25, 0.27, 0.32)
+	slot.set_border_width_all(1)
+	slot.content_margin_top = 3
+	slot.content_margin_bottom = 3
+	var fill := slot.duplicate()
+	fill.bg_color = Color(0.06, 0.56, 0.53)
+	var fill_lit := slot.duplicate()
+	fill_lit.bg_color = TURQUOISE
+	t.set_stylebox("slider", "HSlider", slot)
+	t.set_stylebox("grabber_area", "HSlider", fill)
+	t.set_stylebox("grabber_area_highlight", "HSlider", fill_lit)
+	t.set_icon("grabber", "HSlider", _knob(Color(0.42, 0.45, 0.5)))
+	t.set_icon("grabber_highlight", "HSlider", _knob(TURQUOISE))
 	return t
+
+
+## Páčka posuvníku 6 × 10 px: ocelový hranolek s rýhou uprostřed.
+func _knob(stripe: Color) -> ImageTexture:
+	var img := Image.create(6, 10, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.08, 0.06, 0.09))
+	img.fill_rect(Rect2i(1, 1, 4, 8), Color(0.65, 0.68, 0.72))
+	img.fill_rect(Rect2i(1, 7, 4, 2), Color(0.42, 0.45, 0.5))
+	img.fill_rect(Rect2i(2, 3, 2, 3), stripe)
+	return ImageTexture.create_from_image(img)
+
+
+## Plech tlačítka ze 3 obrázků vedle sebe (ui_button.png). Okraje 4 px se neroztahují (nýty zůstanou
+## v rozích). top / bottom = místo nad a pod nápisem; zmáčknutý plech je o 2 px níž, tak i nápis.
+func _plate(frame: int, top: int, bottom: int) -> StyleBoxTexture:
+	var s := StyleBoxTexture.new()
+	s.texture = T_BUTTON
+	s.region_rect = Rect2(frame * 16, 0, 16, 16)
+	s.texture_margin_left = 4
+	s.texture_margin_right = 4
+	s.texture_margin_top = 5 if frame == 2 else 3
+	s.texture_margin_bottom = 2 if frame == 2 else 4
+	s.content_margin_left = 6
+	s.content_margin_right = 6
+	s.content_margin_top = top
+	s.content_margin_bottom = bottom
+	return s

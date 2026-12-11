@@ -48,6 +48,7 @@ Základní dlaždice má 16 × 16 px. Hra běží v rozlišení 384 × 216 px a 
 | `oil.png` | 16 × 16 | olejová skvrna (zpomalí) |
 | `acid.png` | 32 × 16 (2 obrázky) | jezírko kyseliny s bublinkami |
 | `speed_pad.png` | 32 × 16 (2 obrázky) | zrychlovací plošina s bleskem |
+| `ui_button.png` | 48 × 16 (3 obrázky) | tlačítko menu jako nýtovaný plech: normální, vybrané (tyrkysové), zmáčknuté (o 2 px níž) |
 | `door_open.png`, `door_closed.png` | 16 × 16 | dveře (kreslené pro horní stěnu, hra je otáčí) |
 | `door_boss_open.png`, `door_boss_closed.png` | 16 × 16 | dveře do místnosti s bossem (rez, lebka, červené pruhy) |
 | `door_boss_frame.png` | 48 × 16 | rám kolem dveří k bossovi: dva sloupy s červeno-černými pruhy a lampou, uprostřed průhledná díra pro dveře |
@@ -98,6 +99,7 @@ Krátké retro zvuky (16bitové mono WAV, 22 050 Hz) složené z obdélníkové 
 | `boss_charge.wav` | boss se chystá k nájezdu |
 | `boss_die.wav` | zničení bosse |
 | `blip.wav` | pohyb v menu |
+| `clunk.wav` | zmáčknutí tlačítka v menu (kovové cvaknutí) |
 | `crate.wav` | zásah a rozbití bedny |
 | `paint.wav` | cáknutí barvy (Stříkač, Sprejovka, plechovky) |
 | `teleport.wav` | Jiskra nebo Jádro se přenese jinam |

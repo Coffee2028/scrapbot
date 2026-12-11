@@ -20,11 +20,19 @@ func update_map(the_rooms: Dictionary, current_pos: Vector2i) -> void:
 
 func _draw() -> void:
 	var frame := Rect2(Vector2(-3, -3), size + Vector2(6, 6))
-	draw_rect(frame, Color(0.02, 0.03, 0.05, 0.7))
-	draw_rect(frame, Color(0.42, 0.46, 0.52), false, 1.0)               # ocelový rámeček
-	for c in [frame.position, Vector2(frame.end.x - 2, frame.position.y),
-			Vector2(frame.position.x, frame.end.y - 2), frame.end - Vector2(2, 2)]:
-		draw_rect(Rect2(c, Vector2(2, 2)), Color(0.1, 0.9, 0.82))      # tyrkysové rohy
+	# ocelový rám (2 px, světlá hrana nahoře a vlevo, stín dole a vpravo, nýty v rozích)
+	draw_rect(frame, Color(0.25, 0.27, 0.32))
+	draw_line(frame.position, Vector2(frame.end.x, frame.position.y), Color(0.45, 0.48, 0.55))
+	draw_line(frame.position, Vector2(frame.position.x, frame.end.y), Color(0.45, 0.48, 0.55))
+	draw_line(Vector2(frame.position.x, frame.end.y - 1), frame.end - Vector2(0, 1), Color(0.1, 0.1, 0.13))
+	draw_line(Vector2(frame.end.x - 1, frame.position.y), frame.end - Vector2(1, 0), Color(0.1, 0.1, 0.13))
+	var screen_rect := frame.grow(-2)
+	draw_rect(screen_rect, Color(0.02, 0.05, 0.06, 0.92))               # „obrazovka“ mapy
+	for y in range(int(screen_rect.position.y) + 1, int(screen_rect.end.y), 2):
+		draw_line(Vector2(screen_rect.position.x, y), Vector2(screen_rect.end.x, y), Color(0.1, 0.9, 0.82, 0.04))   # řádky obrazovky
+	for c in [frame.position, Vector2(frame.end.x - 1, frame.position.y),
+			Vector2(frame.position.x, frame.end.y - 1), frame.end - Vector2.ONE]:
+		draw_rect(Rect2(c, Vector2.ONE), Color(0.1, 0.9, 0.82))        # tyrkysové rohy
 	var here: Dictionary = rooms.get(current, {})
 	var drawn := []                 # velká místnost má víc políček, nakreslí se jen jednou
 	for pos in rooms:

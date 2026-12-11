@@ -1234,6 +1234,18 @@ def _pad(f):
 
 sheet('speed_pad', [_pad(0), _pad(1)])
 
+# ---------- verze 0.7: tlačítka menu jako nýtované plechy řídicí desky ----------
+# 3 snímky: normální, vybrané (tyrkysově svítí), zmáčknuté (zamáčknuté o 2 px dolů)
+def _plate(o, H, f, r, s):
+    side = o + H + f * 12 + s + o
+    rivets = o + H + r + f * 10 + r + s + o
+    return (['.' + o * 14 + '.', o + H * 14 + o, rivets] + [side] * 9
+            + [rivets, o + s * 14 + o, '.' + 'k' * 14 + '.', '.' + 'k' * 14 + '.'])
+
+
+_lit = _plate('t', 't', 'T', 'w', 'k')
+sheet('ui_button', [_plate('k', 'G', 'g', 'h', 'c'), _lit, ['.' * 16] * 2 + _lit[:14]])
+
 # ikona hry: robot, 4x zvětšený, na tmavém pozadí
 robot = Image.open(OUT / 'player.png')
 icon = Image.new('RGBA', (64, 64), (16, 18, 26, 255))

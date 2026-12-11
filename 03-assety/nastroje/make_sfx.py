@@ -224,4 +224,11 @@ _x = t(0.45)
 _tone = square(np.linspace(90, 180, len(_x)), 0.45, 0.5) * env(len(_x), attack=0.02, release=1.5) * 0.3
 save('jet', _n * 0.9 + _tone, 0.5)
 
+# ---------- verze 0.7: menu ----------
+# clunk: zmáčknutí kovového tlačítka (hluboké žuchnutí + cvaknutí)
+_c = square(slide(150, 55, 0.09), 0.09, 0.5) * env(int(RATE * 0.09), release=1.4)
+_k = noise(0.02) * env(int(RATE * 0.02), release=2.0) * 0.6
+_c[:len(_k)] += _k
+save('clunk', _c, 0.45)
+
 print('zvuků:', len(list(OUT.glob('*.wav'))))

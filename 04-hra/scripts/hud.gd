@@ -41,6 +41,8 @@ func _ready() -> void:
 	bar.position = Vector2.ZERO
 	bar.size = Vector2(384, 40)
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# spodní hrana lišty: výstražný pruh (jako v menu)
+	bar.draw.connect(func(): preload("res://scripts/menu_bg.gd").draw_stripes(bar, Rect2(0, 38, 384, 2), 0.0))
 	root.add_child(bar)
 
 	cells_box = HBoxContainer.new()

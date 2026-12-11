@@ -163,6 +163,7 @@ Hlavní menu i pauza mají tlačítko **Nastavení**. Ukládá se do `%APPDATA%\
 | Přesnost (kolik % střel trefí nepřítele) | 25 % | 35 % | 45 % | 60 % |
 
 - **Rekordy** (tlačítko v hlavním menu): nejlepší pokus (nejhlubší patro, nejvíc zničených nepřátel, poškození, nejvyšší DPS, přesnost, nejdelší pokus, nejlepší známka) a součty za všechny pokusy (pokusy, zničení nepřátelé, poškození, poražení bossové, čas ve hře). Přesnost se do rekordů počítá až od 30 výstřelů v pokusu.
+- **Vzhled menu (tovární řídicí deska):** tlačítka jsou nýtované plechy, které se při stisku zamáčknou (a cvaknou), nahoře a dole jedou žluto-černé výstražné pruhy, v rozích blikají lampy. Úvodní obrazovka má stěnu z plechů, trubku, ze které padají jiskry, dopravník a robota, který každé 4 s zamává; nápis SCRAPBOT občas zabliká jako neon. Minimapa má ocelový rám a „obrazovku“ s řádky, horní lišta výstražný pruh (menu_bg.gd).
 - **Pohodlí:** když robot stojí u podstavce, ukáže se název a účinek předmětu. Předměty a zboží v obchodě se berou až tlačítkem **Vzít / koupit** (F / RB), takže je hráč omylem nekoupí, když jde kolem. Šrouby, baterie a nálože zdarma robot sebere, když přes ně projde. Nad zasaženým nepřítelem vyskočí číslo poškození. Pauza ukazuje ikony všech předmětů, patro a šrouby.
 - **Hudba:** každé patro má vlastní smyčku, souboj s bossem rychlejší. Když boss padne, zmizí všechny jeho střely.
 - **Nápověda ke Štítovému dronu:** když se střela poprvé odrazí od štítu, objeví se rada, jak ho porazit.
@@ -272,7 +273,7 @@ Hra má čtyři stavy: **TITLE** (hlavní menu) → **PLAYING** (hraje se) ⇄ *
 │       ├── boss_furnace.gd  boss Pec
 │       └── boss_core.gd     boss Jádro
 ├── assets/
-│   ├── sprites/             75 obrázků v pixel artu (z toho 17 animací)
+│   ├── sprites/             76 obrázků v pixel artu (z toho 18 animací)
 │   └── sfx/                 20 zvukových efektů a 5 hudebních smyček (music_*.wav)
 └── screenshoty/             obrázky do tohoto README (Godot je ignoruje díky .gdignore)
 ```
