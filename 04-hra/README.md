@@ -6,7 +6,7 @@ Hratelný prototyp SCRAPBOTu v Godotu 4. Patra se náhodně generují a jdou don
 
 | | |
 |---|---|
-| **Verze** | 0.8.0 (prototyp) |
+| **Verze** | 0.9.0 (prototyp) |
 | **Jazyky** | čeština, angličtina (přepíná se v Nastavení) |
 | **Engine** | Godot 4.7.2 (Standard), GDScript, renderer Compatibility |
 | **Rozlišení** | 384 × 216 px (pixel art), okno 1152 × 648, **F11** = celá obrazovka |
@@ -87,7 +87,7 @@ Hlavní menu i pauza mají tlačítko **Nastavení**. Ukládá se do `%APPDATA%\
   Od 5. patra (druhé kolo) se v každém patře můžou objevit všichni nepřátelé.
 - **Čím hlouběji, tím těžší:** nepřátelé i boss mají v každém dalším patře o 30 % víc životů a jsou o 8 % rychlejší (nejvýš o 60 %), každé druhé patro je v místnosti o nepřítele víc. Od 3. patra přibývají **elitní nepřátelé** (zlatý nádech, dvojnásobek životů, vždy nechají šroub navíc) – na 3. patře 6 %, každé další o 6 % víc, nejvýš 40 %. **Šampioni** (jen ne elitní; 4 % na 1. patře, každé další +2 %, nejvýš 20 %) jsou zbarvení, mají 1,5× životů, vždy nechají baterii nebo EMP a mají jednu zvláštnost: **fialový** se po zničení rozdělí na dva menší (40 % životů), **zelený** nechává za sebou kyselou stopu (2,5 s), **růžový** se opravuje (6 % životů za sekundu), **žlutý** je o 40 % rychlejší. V druhém kole pater jsou bossové **MK.II** (rychlejší útoky a víc střel naráz), ve třetím MK.III atd. Robot si mezi patry nechává životy, šrouby i předměty. Pokus končí až zničením robota.
 - **Zavřené dveře** – dokud robot nezničí všechny nepřátele v místnosti, nedostane se ven. Dveře do místnosti s bossem jsou rezavé s lebkou a mají kolem sebe pulzující výstražný rám (červeno-černé pruhy a lampy), aby hráč z dálky věděl, co ho čeká. U otevřených dveří robota jemně navede do středu průchodu, aby se nezasekl o roh zdi.
-- **13 druhů nepřátel a 4 bossové** (životy rostou o 30 % za patro):
+- **13 druhů nepřátel, 4 bossové a 1 tajný boss** (životy rostou o 30 % za patro):
 
 | Nepřítel | Patro | Životy | Chování |
 |---|---|---|---|
@@ -108,6 +108,7 @@ Hlavní menu i pauza mají tlačítko **Nastavení**. Ukládá se do `%APPDATA%\
 | **Lakýrník** (boss) | Lakovna | 55 | přejede pistolí obloukem kapek, hází plechovky barvy (kaluže), prudce se přesune a nechá za sebou pruh barvy |
 | **Pec** (boss) | Slévárna | 65 | ohnivé kruhy s mezerou (mezerou se dá proběhnout), hází pánve s kovem, vyplivne malé Taveniny |
 | **Jádro** (boss) | Jádro | 75 | otáčející se lasery (napřed tenké čáry ukážou, kudy povedou), spirála střel, vyvolá Jiskry (od MK.II i Štítový dron); po každém útoku se přenese jinam |
+| **PROTOTYP** (tajný boss) | tajná místnost na patře Jádra | 110 | první, rezavá verze robota. Střídá: **výpad** (červená čára ukáže směr, o zeď se rozprskne kruhem střel), **salvy** jako robot (6× 4 střely, rozzuřený 8) a **EMP** (fialový kruh se nabíjí 1,1 s – kdo je uvnitř, dostane zásah). Pod polovinou životů zavolá 2 Endoskelety. Odměna: tajný předmět, 2 baterie, 5 šroubů a **tajný rekord** (v Rekordech je do té doby „???“) |
 
   Každý boss se pod polovinou životů rozzuří (rychlejší a víc střel) a nikdy nepoužije stejný útok dvakrát za sebou. Když boss padne, jeho pomocníci zmizí s ním.
 
@@ -122,7 +123,7 @@ Hlavní menu i pauza mají tlačítko **Nastavení**. Ukládá se do `%APPDATA%\
   - **kyselina** (od 2. patra) – kdo v ní chvilku stojí, přijde o článek,
   - **zrychlovací plošina** – robot je 1,2 s o polovinu rychlejší (tyrkysová stopa).
   - Letící robot (raketové boty) podlahové nástrahy přeletí.
-- **Tajné místnosti:** skoro každé patro má jednu – malou místnost přilepenou k běžné místnosti. Zevnitř vypadají její dveře jako **prasklá zeď**; když u ní vybuchne EMP, zeď se rozpadne a objeví se dveře (a nápis „Tajná místnost!“). Dokud není odhalená, není ani na minimapě (pak má fialovou jiskřičku). Uvnitř je **tajný předmět** a 3 šrouby.
+- **Tajné místnosti:** skoro každé patro má jednu – malou místnost přilepenou k běžné místnosti. Zevnitř vypadají její dveře jako **prasklá zeď**; když u ní vybuchne EMP, zeď se rozpadne a objeví se dveře (a nápis „Tajná místnost!“). Dokud není odhalená, není ani na minimapě (pak má fialovou jiskřičku). Uvnitř je **tajný předmět** a 3 šrouby. Na patře **Jádra** (4., 8. …) v ní místo toho čeká **tajný boss PROTOTYP** (místnost je větší, když je místo); předmět dostane robot až po vítězství. Poklop se tam neobjeví – dál se jde přes normálního bosse.
 - **Ostrůvky:** podlaha obehnaná jámou, kam se pěšky nedojde. Leží na ní šrouby a někdy článek baterie, EMP nebo (1 z 5) předmět zdarma. Dostane se k ní robot s raketovými botami – nebo šrouby přitáhne magnet.
 - **Hledání cesty:** pozemní nepřátelé (Tavenina, Sprejovka, Stříkač) a drony zdi a jámy obcházejí. Když nepříteli nic nestojí v cestě, jde rovnou; jinak najde nejkratší cestu po dlaždicích (`AStarGrid2D` v `room.gd` → `step_dir()`). Cesta se přepočítá asi 7× za sekundu. Rozbitá bedna cestu uvolní.
 - **Bedny:** robot je rozstřílí (dva obyčejné zásahy, po prvním praskne) nebo rozbije EMP nálož. Občas z nich vypadne šroub. Střely nepřátel se o bedny jen zastaví, takže slouží jako kryt.
@@ -297,7 +298,7 @@ Hra má čtyři stavy: **TITLE** (hlavní menu) → **PLAYING** (hraje se) ⇄ *
 │       ├── boss_furnace.gd  boss Pec
 │       └── boss_core.gd     boss Jádro
 ├── assets/
-│   ├── sprites/             100 obrázků v pixel artu (z toho 24 animací)
+│   ├── sprites/             101 obrázků v pixel artu (z toho 25 animací)
 │   └── sfx/                 20 zvukových efektů a 5 hudebních smyček (music_*.wav)
 └── screenshoty/             obrázky do tohoto README (Godot je ignoruje díky .gdignore)
 ```

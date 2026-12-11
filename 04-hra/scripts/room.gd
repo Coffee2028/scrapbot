@@ -45,6 +45,7 @@ const ENEMIES := {
 	"magnet": preload("res://scripts/enemies/magnet_drone.gd"),
 	"welder": preload("res://scripts/enemies/welder.gd"),
 }
+const SECRET_BOSS := preload("res://scripts/enemies/boss_proto.gd")
 const PICKUP := preload("res://scripts/pickup.gd")
 const PEDESTAL := preload("res://scripts/item_pedestal.gd")
 const CRATE := preload("res://scripts/crate.gd")
@@ -116,6 +117,17 @@ func build(room_data: Dictionary, the_player: Node2D, the_game: Node) -> void:
 ## Zavolá se, když už robot v místnosti stojí: teprve teď se objeví nepřátelé.
 func start() -> void:
 	if data["cleared"]:
+		return
+	if data.get("secret_boss", false):          # tajný boss v tajné místnosti (patro Jádra)
+		boss = SECRET_BOSS.new()
+		boss.position = center + Vector2(0, -24)
+		boss.level = data["level"]
+		boss.setup(self, player)
+		boss.died.connect(_on_secret_boss_died)
+		add_child(boss)
+		_alive = 1
+		if game and game.has_method("on_boss_appeared"):
+			game.on_boss_appeared(boss)
 		return
 	if data["type"] == "boss":
 		boss = theme["boss"].new()
@@ -578,6 +590,31 @@ func _on_boss_died(_boss: Node2D) -> void:
 	timer.one_shot = true
 	timer.wait_time = 1.0
 	timer.timeout.connect(_after_boss)
+	add_child(timer)
+	timer.start()
+
+
+## Tajný boss poražen: odměna je tajný předmět uprostřed, baterie a šrouby. Poklop se neobjeví.
+func _on_secret_boss_died(_boss: Node2D) -> void:
+	_alive = 0
+	for m in get_tree().get_nodes_in_group("minions"):
+		m.count_kill = false
+		m.die.call_deferred()
+	data["cleared"] = true
+	if game and game.has_method("on_secret_boss_defeated"):
+		game.on_secret_boss_defeated()
+	for i in 5:
+		drop("screw", _boss.position + Vector2(randf_range(-20, 20), randf_range(-12, 12)))
+	drop("battery", _boss.position + Vector2(-10, 14))
+	drop("battery", _boss.position + Vector2(10, 14))
+	var timer := Timer.new()
+	timer.one_shot = true
+	timer.wait_time = 1.0
+	timer.timeout.connect(func():
+		_set_doors(true, true)
+		if data.has("reward"):
+			spawn_item(center, data["reward"])
+			data.erase("reward"))
 	add_child(timer)
 	timer.start()
 

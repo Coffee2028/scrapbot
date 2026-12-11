@@ -277,6 +277,14 @@ static func _add_secret(rooms: Dictionary, list: Array[Dictionary], rng: RandomN
 		parent[key] = parent[key].filter(func(p): return p.distance_to(entry_pos) > 24.0)
 	parent["hazards"] = parent["hazards"].filter(func(h): return h["pos"].distance_to(entry_pos) > 24.0)
 	var middle := Vector2i(8, 5)
+	if FloorTheme.of(level)["name"] == "JÁDRO":
+		# na patře Jádra čeká v tajné místnosti tajný boss PROTOTYP; předmět dostane robot až po něm
+		secret["secret_boss"] = true
+		secret["cleared"] = false
+		secret["reward"] = Items.pick_secret(owned, rng)
+		_grow(rooms, secret, rng)              # když je místo, bude místnost větší
+		_add_decor(secret, rng)
+		return
 	secret["items"] = [{"id": Items.pick_secret(owned, rng), "pos": tile_to_pos(middle), "price": 0}]
 	for off in [Vector2i(-3, 2), Vector2i(3, 2), Vector2i(0, 3)]:
 		secret["pickups"].append({"kind": "screw", "pos": tile_to_pos(middle + off), "price": 0})

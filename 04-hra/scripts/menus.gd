@@ -125,7 +125,7 @@ func show_title() -> void:
 		info += "   ·   " + tr("Nejlepší známka: %s") % Stats.GRADES[Stats.records["grade"]]
 	_text(box, info, 6, Color(0.5, 0.55, 0.62))
 	_text(box, Controls.hint(), 6, Color(0.5, 0.55, 0.62))
-	_footer(tr("Prototyp") + " v0.8  ·  4ITE PHR  ·  Jakub Steinz (Coffee2028)")
+	_footer(tr("Prototyp") + " v0.9  ·  4ITE PHR  ·  Jakub Steinz (Coffee2028)")
 	play.grab_focus()
 
 
@@ -284,6 +284,9 @@ func show_records() -> void:
 	_record_row(all, "Zničeno nepřátel", str(t.get("kills", 0)))
 	_record_row(all, "Poškození", "%d" % t.get("damage", 0.0))
 	_record_row(all, "Poražení bossové", str(Stats.boss_kills))
+	# tajný boss: dokud ho hráč neporazí, jen otazníky
+	_record_row(all, "Tajný boss", str(Stats.secret_boss_kills) if Stats.secret_boss_kills > 0 else "???",
+		GOLD if Stats.secret_boss_kills > 0 else Color(0.5, 0.55, 0.62))
 	_record_row(all, "Čas ve hře", _long_time(t.get("seconds", 0)))
 	_spacer(box, 6)
 	var back := _button(box, "ZPĚT", Signal())

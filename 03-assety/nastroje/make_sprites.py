@@ -1458,6 +1458,22 @@ _d = ImageDraw.Draw(_b)
 _d.line([(1, 0), (6, 0)], fill=PAL['h']); _d.ellipse([1, 2, 6, 7], fill=PAL['T'], outline=PAL['k']); _d.point([(3, 4), (4, 4)], fill=PAL['t'])
 _b.save(OUT / 'buddy.png')
 
+# ---------- verze 0.9: tajný boss PROTOTYP (rezavá, 2× větší verze robota) ----------
+def _proto(glow):
+    src = Image.open(OUT / 'player.png').convert('RGBA')
+    swap_to = {PAL['t']: (255, 240, 200, 255) if glow else PAL['r'], PAL['T']: (120, 30, 34, 255),
+               PAL['G']: PAL['O'], PAL['h']: PAL['o'], PAL['g']: (70, 40, 26, 255), PAL['w']: (250, 200, 160, 255)}
+    out = src.copy()
+    px = out.load()
+    for x in range(out.width):
+        for y in range(out.height):
+            if px[x, y] in swap_to:
+                px[x, y] = swap_to[px[x, y]]
+    return out.resize((32, 32), Image.NEAREST)
+
+
+sheet('boss_proto', [_proto(False), _proto(True)])
+
 # ikona hry: robot, 4x zvětšený, na tmavém pozadí
 robot = Image.open(OUT / 'player.png')
 icon = Image.new('RGBA', (64, 64), (16, 18, 26, 255))

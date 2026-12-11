@@ -271,6 +271,20 @@ func on_boss_defeated() -> void:
 	hud.show_banner(FloorTheme.of(level)["beaten"], 3.0)
 
 
+## Tajný boss PROTOTYP poražen: jako u bosse, jen bez poklopu, a zapíše se tajný rekord.
+func on_secret_boss_defeated() -> void:
+	Sfx.play("boss_die")
+	Sfx.music(FloorTheme.of(level)["music"])
+	for b in get_tree().get_nodes_in_group("bullets"):
+		if not b.from_player:
+			b.pop()
+	Controls.vibrate(0.8, 1.0, 0.6)
+	shake(7.0)
+	Stats.secret_boss_defeated()
+	hud.hide_boss()
+	hud.show_banner(tr("PROTOTYP poražen! Tajný rekord zapsán."), 3.0)
+
+
 func on_item_taken(id: String) -> void:
 	var item: Dictionary = Items.ALL[id]
 	hud.show_banner("%s\n%s" % [tr(item["name"]), tr(item["desc"])], 2.5)

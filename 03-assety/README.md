@@ -2,7 +2,7 @@
 
 [← Zpět na hlavní stránku](../README.md)
 
-**Stav:** prototypové assety pro verzi 0.8.
+**Stav:** prototypové assety pro verzi 0.9.
 
 Všechny obrázky a zvuky v prototypu jsou vlastní. Nejsou stažené odjinud – vytvářejí je dva skripty v Pythonu ve složce [`nastroje/`](nastroje). Proto nejsou potřeba žádné licence třetích stran a assety spadají pod [MIT licenci](../LICENSE) projektu.
 
@@ -86,6 +86,7 @@ Základní dlaždice má 16 × 16 px. Hra běží v rozlišení 384 × 216 px a 
 | `wall_crack.png` | 16 × 16 | prasklina, která se kreslí přes zeď tajných dveří |
 | `item_core.png`, `item_twin.png`, `item_buddy.png`, `item_overclock.png`, `item_golden.png` | 16 × 16 | tajné předměty: Záložní jádro, Dvojitá nálož, Pomocný dron, Přetaktování, Zlatý šroub |
 | `buddy.png` | 8 × 8 | Pomocný dron v letu |
+| `boss_proto.png` | 64 × 32 (2 snímky) | tajný boss PROTOTYP: robot přebarvený do rezavé a 2× zvětšený (normální / nabitý) |
 | `boss_painter_anim.png`, `boss_furnace_anim.png`, `boss_core_anim.png` | 64 × 32 (2 snímky) | bossové Lakýrník, Pec a Jádro |
 | `bullet_paint.png`, `bullet_fire.png` | 6 × 6 | kapka barvy, žhavá kapka |
 | `paint_puddle.png` | 16 × 16 | kaluž barvy (zpomalí robota) |
