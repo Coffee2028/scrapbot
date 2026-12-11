@@ -91,6 +91,7 @@ Hlavní menu i pauza mají tlačítko **Nastavení**. Ukládá se do `%APPDATA%\
 
 ## Co prototyp obsahuje
 
+- **Hra ve dvou** na jedné obrazovce (tlačítko „2 HRÁČI“) – viz Ovládání → Hra ve dvou.
 - **Nekonečná patra**, při každém pokusu jiná: start, běžné místnosti, pokladová místnost, obchod a místnost s bossem. První patro má 10 místností, každé další o jednu víc (nejvýš 15).
 - **Čtyři různá patra**, která se pak opakují dokola. Každé má vlastní podlahu, zdi, ozdoby na zemi, poletující částice, nepřátele, bosse a úvodní větu:
 
