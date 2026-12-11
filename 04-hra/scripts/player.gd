@@ -6,8 +6,7 @@ extends CharacterBody2D
 signal stats_changed      # něco se změnilo na HUD (baterie, šrouby, nálože…)
 signal died
 
-const TEX := preload("res://assets/sprites/player_anim.png")   # 4 snímky: stání, mrknutí, 2× chůze
-const TEX_P2 := preload("res://assets/sprites/player2_anim.png")   # 2. hráč: oranžový robot
+const GARAGE := preload("res://scripts/garage.gd")   # vzhled robota (barva, kov, čepice, stopa)
 const EMP_SCRIPT := preload("res://scripts/emp.gd")
 const BODY_OFFSET := Vector2(0, 2)   # tělo (kolize) je o 2 px níž než střed obrázku
 
@@ -77,6 +76,7 @@ var room: Node2D             # aktuální místnost (do ní přidáváme střely
 # --- hra ve dvou ---
 var who := 0                 # 0 = 1. hráč, 1 = 2. hráč (jiné ovládání a barva)
 var leash := Rect2()         # kam až smí robot dojít (okraj obrazovky); prázdné = kamkoli
+var _trail := ""             # Garáž: barva jisker za robotem ("" = bez stopy)
 var controls_locked := false
 var sprite: Sprite2D
 var _cooldown := 0.0
@@ -90,9 +90,19 @@ var _hover := 0.0            # jak dlouho už robot visí nad jámou po skončen
 
 func _ready() -> void:
 	sprite = Sprite2D.new()
-	sprite.texture = TEX_P2 if who == 1 else TEX
+	# obrázek v barvách z Garáže (2. hráč má výchozí barvu oranžovou)
+	sprite.texture = GARAGE.texture(who)
 	sprite.hframes = 4
 	add_child(sprite)
+	var look := GARAGE.look(who)
+	if look["hat"] != "":                 # čepice je dítě obrázku: poskakuje a bliká s ním
+		var hat := Sprite2D.new()
+		hat.texture = GARAGE.HATS
+		hat.hframes = 3
+		hat.frame = GARAGE.HAT_FRAMES[look["hat"]]
+		sprite.add_child(hat)
+	if look["trail"] == "sparks":
+		_trail = GARAGE.spark_color(who)
 	add_to_group("player")    # aby ho našly věci na zemi (magnet)
 	# tělo je kruh: o rohy zdí a beden se nezasekne, ale sklouzne kolem nich
 	var shape := CollisionShape2D.new()
@@ -143,6 +153,8 @@ func _physics_process(delta: float) -> void:
 	haste -= delta
 	var pace := (0.55 if slow > 0.0 else 1.0) * (1.5 if haste > 0.0 else 1.0)
 	velocity = velocity.move_toward(move * speed * pace, (1400.0 if haste > 0.0 else 900.0) * delta)
+	if _trail != "" and move != Vector2.ZERO and int(_t * 20.0) % 4 == 0:
+		Fx.sparks(get_parent(), position + Vector2(0, 7), _trail, 1, 12.0)        # Garáž: stopa
 	if haste > 0.0 and move != Vector2.ZERO and int(_t * 20.0) % 3 == 0:
 		Fx.sparks(get_parent(), position + Vector2(0, 6), "turquoise", 1, 15.0)   # stopa za robotem
 	_door_assist(move)

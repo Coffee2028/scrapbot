@@ -8,6 +8,7 @@ const ROOM := preload("res://scripts/room.gd")
 const PLAYER := preload("res://scripts/player.gd")
 const HUD := preload("res://scripts/hud.gd")
 const MENUS := preload("res://scripts/menus.gd")
+const GARAGE := preload("res://scripts/garage.gd")
 
 const VIEW := Rect2(0, 40, 384, 176)     # kde je vidět místnost: celá šířka pod horní lištou
 const START_POS := Vector2(136, 88)      # střed startovní (malé) místnosti
@@ -169,12 +170,14 @@ func start_run(two := false) -> void:
 
 func _restart() -> void:
 	Stats.end_run("vzdal")          # když už pokus skončil, nic se nezapíše podruhé
+	GARAGE.check()
 	start_run(coop)
 
 
 func go_to_menu() -> void:
 	if state == State.PLAYING or state == State.PAUSED:
 		Stats.end_run("vzdal")
+		GARAGE.check()                  # odměny se pak ukážou v Garáži
 	get_tree().paused = false
 	Engine.time_scale = 1.0
 	_clear_world()
@@ -301,8 +304,11 @@ func on_boss_defeated() -> void:
 	# krátké zpomalení času, ať je vidět, jak vozík vybuchuje
 	Engine.time_scale = 0.3
 	get_tree().create_timer(0.9, true, false, true).timeout.connect(func(): Engine.time_scale = 1.0)
+	if coop:
+		Stats.coop_boss_kills += 1
 	Stats.boss_defeated()
 	hud.show_banner(FloorTheme.of(level)["beaten"], 3.0)
+	get_tree().create_timer(3.2, false).timeout.connect(check_garage)    # až zmizí nápis o bossovi
 
 
 ## Tajný boss PROTOTYP poražen: jako u bosse, jen bez poklopu, a zapíše se tajný rekord.
@@ -317,6 +323,19 @@ func on_secret_boss_defeated() -> void:
 	Stats.secret_boss_defeated()
 	hud.hide_boss()
 	hud.show_banner(tr("PROTOTYP poražen! Tajný rekord zapsán."), 3.0)
+	get_tree().create_timer(3.2, false).timeout.connect(check_garage)
+
+
+## Garáž: když hráč právě splnil úspěch, ukáže se nápis s odměnou.
+func check_garage() -> void:
+	var fresh := GARAGE.check()
+	if fresh.is_empty() or state != State.PLAYING:
+		return
+	var names := []
+	for a in fresh:
+		names.append(tr(GARAGE.part_name(a["unlock"][0], a["unlock"][1])))
+	Sfx.play("record")
+	hud.show_banner(tr("Odemčeno v Garáži: %s") % ", ".join(names), 3.0)
 
 
 func on_item_taken(id: String) -> void:
@@ -349,6 +368,7 @@ func _next_floor() -> void:
 	if FloorTheme.of(level) == FloorTheme.ALL[0]:        # začíná další kolo pater
 		text += "\n" + tr("Továrna sílí: nepřátelé i bossové jsou tvrdší (%s)") % FloorTheme.mark(level).strip_edges()
 	hud.show_banner(text, 3.0)
+	get_tree().create_timer(3.2, false).timeout.connect(check_garage)
 
 
 func _on_player_died(who: Node = null) -> void:
@@ -360,6 +380,7 @@ func _on_player_died(who: Node = null) -> void:
 		return
 	state = State.OVER
 	Stats.end_run("smrt")
+	menus.unlocks = GARAGE.check()      # nové odměny ukáže obrazovka konce
 	Sfx.music("")
 	shake(6.0)
 	get_tree().create_timer(1.2, true, false, true).timeout.connect(func():

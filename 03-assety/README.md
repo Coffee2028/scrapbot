@@ -2,7 +2,7 @@
 
 [← Zpět na hlavní stránku](../README.md)
 
-**Stav:** prototypové assety pro verzi 0.9.
+**Stav:** prototypové assety pro verzi 1.0.
 
 Všechny obrázky a zvuky v prototypu jsou vlastní. Nejsou stažené odjinud – vytvářejí je dva skripty v Pythonu ve složce [`nastroje/`](nastroje). Proto nejsou potřeba žádné licence třetích stran a assety spadají pod [MIT licenci](../LICENSE) projektu.
 
@@ -66,7 +66,7 @@ Základní dlaždice má 16 × 16 px. Hra běží v rozlišení 384 × 216 px a 
 | `pit.png` | 32 × 16 (2 obrázky) | jáma v podlaze: s horní hranou (kraj jámy, žluté výstražné tečky) a bez ní (vnitřek) |
 | `item_drill.png`, `item_arc.png`, `item_rubber.png`, `item_blast.png`, `item_goggles.png`, `item_amp.png` | 16 × 16 | ikony předmětů z verze 0.5 (kreslené čarami přes `item_icon()`) |
 | `player_anim.png` | 64 × 16 (4 snímky) | animace robota: stání, mrknutí, 2 kroky |
-| `player2_anim.png` | 64 × 16 (4 snímky) | 2. hráč ve hře ve dvou: stejný robot s oranžovými světly |
+| `hats.png` | 48 × 16 (3 snímky) | čepice z Garáže: zlatá tykadla, koruna, srdíčko (kreslí se přes hlavu robota). Barvy robota (2. hráč oranžový, odemčené barvy a zlatý kov) se nekreslí zvlášť – hra přebarví `player_anim.png` za běhu (`garage.gd`). |
 | `drone_anim.png` | 32 × 16 (2 snímky) | dron s točící se vrtulí |
 | `cart_anim.png` | 32 × 16 (2 snímky) | vozík s jedoucími pásy |
 | `turret_anim.png` | 32 × 16 (2 snímky) | věžička: klid / rozžhavené jádro před výstřelem |

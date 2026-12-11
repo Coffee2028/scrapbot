@@ -26,6 +26,11 @@ var total_runs := 0            # všechny pokusy na tomhle počítači
 var session_runs := 0          # pokusy od spuštění hry
 var boss_kills := 0
 var secret_boss_kills := 0     # tajný boss PROTOTYP (verze 0.9)
+# verze 1.0 – Garáž (garage.gd): úspěchy a vzhled robota
+var secrets_found := 0         # odhalené tajné místnosti (celkem)
+var coop_boss_kills := 0       # bossové poražení ve hře ve dvou
+var unlocked: Array = []       # splněné úspěchy (id z garage.gd)
+var looks: Array = [{}, {}]    # vybraný vzhled 1. a 2. hráče: {"color", "metal", "hat", "trail"}
 var first_boss_kill_run := 0   # ve kterém pokusu padl boss poprvé (0 = zatím nikdy)
 var best_floor := 0            # nejhlubší patro, kam se kdy robot dostal
 var records := {}              # nejlepší výsledky: {"kills": 80, "dps": 9.5, "grade": 3, …}
@@ -55,6 +60,10 @@ func _ready() -> void:
 		total_runs = cfg.get_value("stats", "total_runs", 0)
 		boss_kills = cfg.get_value("stats", "boss_kills", 0)
 		secret_boss_kills = cfg.get_value("stats", "secret_boss_kills", 0)
+		secrets_found = cfg.get_value("stats", "secrets_found", 0)
+		coop_boss_kills = cfg.get_value("stats", "coop_boss_kills", 0)
+		unlocked = cfg.get_value("garage", "unlocked", [])
+		looks = cfg.get_value("garage", "looks", [{}, {}])
 		first_boss_kill_run = cfg.get_value("stats", "first_boss_kill_run", 0)
 		best_floor = cfg.get_value("stats", "best_floor", 0)
 		records = cfg.get_value("stats", "records", {})
@@ -207,11 +216,20 @@ func open_folder() -> void:
 	OS.shell_open(ProjectSettings.globalize_path("user://"))
 
 
+## Uložení zvenku (Garáž).
+func save() -> void:
+	_save()
+
+
 func _save() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("stats", "total_runs", total_runs)
 	cfg.set_value("stats", "boss_kills", boss_kills)
 	cfg.set_value("stats", "secret_boss_kills", secret_boss_kills)
+	cfg.set_value("stats", "secrets_found", secrets_found)
+	cfg.set_value("stats", "coop_boss_kills", coop_boss_kills)
+	cfg.set_value("garage", "unlocked", unlocked)
+	cfg.set_value("garage", "looks", looks)
 	cfg.set_value("stats", "first_boss_kill_run", first_boss_kill_run)
 	cfg.set_value("stats", "best_floor", best_floor)
 	cfg.set_value("stats", "records", records)

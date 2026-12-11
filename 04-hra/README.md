@@ -6,7 +6,7 @@ Hratelný prototyp SCRAPBOTu v Godotu 4. Patra se náhodně generují a jdou don
 
 | | |
 |---|---|
-| **Verze** | 0.9.0 (prototyp) |
+| **Verze** | 1.0.0 |
 | **Jazyky** | čeština, angličtina (přepíná se v Nastavení) |
 | **Engine** | Godot 4.7.2 (Standard), GDScript, renderer Compatibility |
 | **Rozlišení** | 384 × 216 px (pixel art), okno 1152 × 648, **F11** = celá obrazovka |
@@ -57,7 +57,7 @@ Při prvním otevření Godot chvíli importuje obrázky a zvuky. Vytvoří si p
 
 ### Hra ve dvou (tlačítko „2 HRÁČI“)
 
-Dva roboti na jedné obrazovce: 1. hráč je tyrkysový, 2. hráč **oranžový**. Ovladače se rozdělí samy:
+Dva roboti na jedné obrazovce: 1. hráč je tyrkysový, 2. hráč **oranžový** (barvu jde změnit v Garáži). Ovladače se rozdělí samy:
 
 | Ovladače | 1. hráč | 2. hráč |
 |---|---|---|
@@ -92,6 +92,7 @@ Hlavní menu i pauza mají tlačítko **Nastavení**. Ukládá se do `%APPDATA%\
 ## Co prototyp obsahuje
 
 - **Hra ve dvou** na jedné obrazovce (tlačítko „2 HRÁČI“) – viz Ovládání → Hra ve dvou.
+- **Garáž** (verze 1.0): za 8 úspěchů si hráč odemkne nový vzhled robota – viz níže.
 - **Nekonečná patra**, při každém pokusu jiná: start, běžné místnosti, pokladová místnost, obchod a místnost s bossem. První patro má 10 místností, každé další o jednu víc (nejvýš 15).
 - **Čtyři různá patra**, která se pak opakují dokola. Každé má vlastní podlahu, zdi, ozdoby na zemi, poletující částice, nepřátele, bosse a úvodní větu:
 
@@ -348,6 +349,25 @@ Soubory `.import` a `.uid` vytváří Godot sám. Patří do gitu a nemají se m
 | nový předmět | záznam v `items.gd` + účinek v `player.gd` → `apply_item()` + ikona v `assets/sprites/` + anglický název a popis v `lang.gd` |
 | nový text v menu | česky v kódu + překlad do `lang.gd` → `EN` |
 | výchozí klávesy a tlačítka | `controls.gd` → `DEFAULTS` |
+
+## Garáž (úspěchy a vzhled robota)
+
+V hlavním menu → **GARÁŽ**. Za splněné úspěchy se odemyká **jen vzhled** robota (na sílu nemá vliv, takže se nemění obtížnost). Každý hráč (1. i 2.) má svůj vzhled; tlačítkem se přepíná na další odemčenou možnost.
+
+| Úspěch | Odměna |
+|---|---|
+| Poraz prvního bosse | barva Výstražná žlutá |
+| Dojdi do Jádra (4. patro) | čepice Zlatá tykadla |
+| Získej známku S | kov Zlato (hlava a ruce) |
+| Najdi 3 tajné místnosti | barva Fialová |
+| Poraz tajného bosse (PROTOTYP) | barva Prototyp (rudá) |
+| Poraz celkem 10 bossů | čepice Koruna |
+| Poraz bosse ve hře ve dvou | čepice Srdíčko |
+| Znič celkem 1000 nepřátel | stopa Jiskry (za robotem létají jiskry v jeho barvě) |
+
+- Když hráč úspěch splní během hry, objeví se nápis „Odemčeno v Garáži: …“ (po bossovi, na novém patře nebo po odhalení tajné místnosti); úspěchy z konce pokusu (známka, počet zničených) ukáže obrazovka konce.
+- Odemčené úspěchy a vybraný vzhled se ukládají do `user://stats.cfg` (sekce `garage`), počty do sekce `stats` (`secrets_found`, `coop_boss_kills`).
+- Kód: `scripts/garage.gd` (seznam úspěchů, barvy, přebarvení obrázku robota), obrazovka v `menus.gd` (`show_garage`). Čepice se kreslí přes hlavu jako další obrázek (`hats.png`) a nahradí anténu.
 
 ## Statistiky a hypotézy
 

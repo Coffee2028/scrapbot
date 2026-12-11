@@ -404,6 +404,8 @@ func reveal_secret(pos: Vector2, radius: float) -> void:
 			game.rooms[door["cell"] + door["dir"]]["found"] = true
 			game.hud.update_map(game.rooms, game.current)
 			game.hud.show_banner(tr("Tajná místnost!"), 2.0)
+			Stats.secrets_found += 1
+			game.check_garage()
 
 
 func _add_crate(pos: Vector2, steel := false) -> void:

@@ -15,6 +15,7 @@ signal quit_pressed
 const T_PLAYER := preload("res://assets/sprites/player.png")
 const T_BUTTON := preload("res://assets/sprites/ui_button.png")   # 3 plechy: normální, vybraný, zmáčknutý
 const MENU_BG := preload("res://scripts/menu_bg.gd")
+const GARAGE := preload("res://scripts/garage.gd")
 const TURQUOISE := Color(0.1, 0.9, 0.82)
 const ORANGE := Color(0.95, 0.45, 0.17)
 const GOLD := Color(1.0, 0.82, 0.25)
@@ -30,6 +31,8 @@ var _back := Callable()          # co udělá Esc / B / tlačítko ZPĚT na téh
 var _settings_back := Callable() # odkud se přišlo do nastavení (hlavní menu nebo pauza)
 var _player: Node                # robot – pro pauzu (předměty, šrouby)
 var _waiting := {}               # obrazovka Ovládání: čeká se na novou klávesu / tlačítko
+var unlocks: Array = []          # úspěchy splněné v posledním pokusu (ukáže je obrazovka konce)
+var _garage_who := 0             # Garáž: čí vzhled se upravuje (1. / 2. hráč)
 
 
 func _ready() -> void:
@@ -123,7 +126,16 @@ func show_title() -> void:
 	var play := _button(row, "HRÁT", play_pressed)
 	play.custom_minimum_size.x = 58
 	_button(row, "2 HRÁČI", coop_pressed).custom_minimum_size.x = 58
-	_button(box, "REKORDY", Signal()).pressed.connect(show_records)
+	var row2 := HBoxContainer.new()
+	row2.alignment = BoxContainer.ALIGNMENT_CENTER
+	row2.add_theme_constant_override("separation", 4)
+	box.add_child(row2)
+	var rec := _button(row2, "REKORDY", Signal())
+	rec.pressed.connect(show_records)
+	rec.custom_minimum_size.x = 58
+	var gar := _button(row2, "GARÁŽ", Signal())
+	gar.pressed.connect(show_garage)
+	gar.custom_minimum_size.x = 58
 	_button(box, "NASTAVENÍ", Signal()).pressed.connect(_open_settings.bind(show_title))
 	_button(box, "KONEC", quit_pressed)
 	var info := tr("Pokusů celkem: %d") % Stats.total_runs
@@ -133,7 +145,7 @@ func show_title() -> void:
 		info += "   ·   " + tr("Nejlepší známka: %s") % Stats.GRADES[Stats.records["grade"]]
 	_text(box, info, 6, Color(0.5, 0.55, 0.62))
 	_text(box, Controls.hint(), 6, Color(0.5, 0.55, 0.62))
-	_footer(tr("Prototyp") + " v0.9  ·  4ITE PHR  ·  Jakub Steinz (Coffee2028)")
+	_footer(tr("Prototyp") + " v1.0  ·  4ITE PHR  ·  Jakub Steinz (Coffee2028)")
 	play.grab_focus()
 
 
@@ -224,6 +236,12 @@ func show_game_over() -> void:
 			names.append(tr(n) + (" ×%d" % counts[n] if counts[n] > 1 else ""))
 		var l := _text(box, tr("Předměty: ") + ", ".join(names), 6, Color(0.6, 0.65, 0.72))
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # s hodně předměty by se nevešly
+	if not unlocks.is_empty():                # Garáž: co hráč v tomhle pokusu odemkl
+		var names := []
+		for a in unlocks:
+			names.append(tr(GARAGE.part_name(a["unlock"][0], a["unlock"][1])))
+		_text(box, tr("Odemčeno v Garáži: %s") % ", ".join(names), 7, GOLD)
+		unlocks = []
 	_spacer(box, 4)
 	var again := _button(box, "ZNOVU", restart_pressed)
 	_button(box, "HLAVNÍ MENU", menu_pressed)
@@ -263,6 +281,87 @@ func _cell(grid: Control, text: String, size: int, color: Color,
 
 func _grade_color(g: int) -> Color:
 	return [Color(0.55, 0.57, 0.62), ORANGE, Color(0.45, 0.88, 0.4), TURQUOISE, GOLD][g]
+
+
+## ---------- garáž ----------
+
+## Vzhled robota: vlevo náhled a tlačítka (každé zmáčknutí = další odemčená možnost),
+## vpravo seznam úspěchů a co za ně je.
+func show_garage(focus := 0) -> void:
+	var box := _new_screen(Color(0.03, 0.035, 0.05, 0.96))
+	_back = show_title
+	_text(box, "GARÁŽ", 12, GOLD)
+	_text(box, "Za úspěchy odemkneš nový vzhled robota (jen vzhled, ne sílu).", 6, Color(0.6, 0.65, 0.72))
+	_spacer(box, 2)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 14)
+	box.add_child(row)
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 2)
+	row.add_child(left)
+	# náhled: robot 3× zvětšený, s čepicí
+	var preview := TextureRect.new()
+	preview.custom_minimum_size = Vector2(48, 48)
+	preview.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	preview.stretch_mode = TextureRect.STRETCH_SCALE
+	preview.texture = _frame(GARAGE.texture(_garage_who), 0)
+	left.add_child(preview)
+	var look := GARAGE.look(_garage_who)
+	if look["hat"] != "":
+		var hat := TextureRect.new()
+		hat.texture = _frame(GARAGE.HATS, GARAGE.HAT_FRAMES[look["hat"]])
+		hat.stretch_mode = TextureRect.STRETCH_SCALE
+		hat.set_anchors_preset(Control.PRESET_FULL_RECT)
+		preview.add_child(hat)
+	var buttons: Array[Button] = []
+	var who := _button(left, tr("HRÁČ %d") % (_garage_who + 1), Signal())
+	who.pressed.connect(func():
+		_garage_who = 1 - _garage_who
+		show_garage(0))
+	buttons.append(who)
+	for part in GARAGE.PARTS:
+		var b := _button(left, "%s: %s" % [tr(GARAGE.PARTS[part][0]), tr(GARAGE.part_name(part, look[part]))], Signal())
+		b.pressed.connect(_next_look.bind(part, buttons.size()))
+		buttons.append(b)
+	# úspěchy
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 1)
+	row.add_child(list)
+	_cell(list, tr("ÚSPĚCHY  %d / %d") % [Stats.unlocked.size(), GARAGE.ACHIEVEMENTS.size()], 7, GOLD)
+	for a in GARAGE.ACHIEVEMENTS:
+		var done: bool = a["id"] in Stats.unlocked
+		var reward := tr(GARAGE.part_name(a["unlock"][0], a["unlock"][1]))
+		var count := "" if done or a["goal"] <= 1 else "  (%d/%d)" % [mini(GARAGE.progress(a["id"]), a["goal"]), a["goal"]]
+		_cell(list, "%s%s" % [tr(a["text"]), count], 6, Color.WHITE if done else Color(0.55, 0.58, 0.65))
+		_cell(list, "   → " + reward, 6, GOLD if done else Color(0.4, 0.42, 0.48))
+	_spacer(box, 4)
+	var back := _button(box, "ZPĚT", Signal())
+	back.pressed.connect(show_title)
+	buttons.append(back)
+	buttons[clampi(focus, 0, buttons.size() - 1)].grab_focus()
+
+
+## Další odemčená možnost téhle části vzhledu (zamčené se přeskočí).
+func _next_look(part: String, button: int) -> void:
+	var options: Array = GARAGE.PARTS[part][1]
+	var current: String = GARAGE.look(_garage_who)[part]
+	var i := options.find(options.filter(func(o): return o[0] == current)[0])
+	for step in options.size():
+		i = (i + 1) % options.size()
+		if GARAGE.is_unlocked(part, options[i][0]):
+			break
+	Stats.looks[_garage_who][part] = options[i][0]
+	Stats.save()
+	show_garage(button)
+
+
+## Jeden snímek 16×16 z obrázku s více snímky vedle sebe.
+func _frame(tex: Texture2D, index: int) -> AtlasTexture:
+	var a := AtlasTexture.new()
+	a.atlas = tex
+	a.region = Rect2(index * 16, 0, 16, 16)
+	return a
 
 
 ## ---------- rekordy ----------
