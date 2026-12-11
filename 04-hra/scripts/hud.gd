@@ -33,6 +33,13 @@ func _ready() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
+	# pevné pozadí horní lišty: velká místnost se posouvá a nesmí pod lištou prosvítat
+	var bar := ColorRect.new()
+	bar.color = ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color")
+	bar.position = Vector2.ZERO
+	bar.size = Vector2(384, 40)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(bar)
 
 	cells_box = HBoxContainer.new()
 	cells_box.position = Vector2(8, 6)

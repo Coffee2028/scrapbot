@@ -7,7 +7,6 @@ extends Boss
 ## Po každém útoku se přenese jinam a při objevení vystřelí kruh střel.
 
 const TEX := preload("res://assets/sprites/boss_core_anim.png")
-const INSIDE := Rect2(16, 16, 240, 144)       # vnitřek místnosti (bez zdí)
 
 enum Mode { FLOAT, AIM, LASER, SPIRAL, SUMMON, BLINK }
 
@@ -18,7 +17,7 @@ var _beams: Array[float] = []        # úhly paprsků
 var _spin := 1.0
 var _shot := 0.0
 var _arm := 0.0
-var _target := Vector2(136, 70)
+var _target := Vector2.ZERO
 var _layer: Node2D                   # paprsky se kreslí nad roboty
 
 
@@ -33,6 +32,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	super._ready()
+	_target = position
 	_layer = Node2D.new()
 	_layer.z_index = 6
 	_layer.draw.connect(_draw_beams)
@@ -126,10 +126,11 @@ func _blink() -> void:
 	collision_layer = 0
 	Sfx.play("teleport")
 	Fx.sparks(get_parent(), position, "turquoise", 12, 70.0)
-	var spot := Vector2(randf_range(60, 212), randf_range(40, 100))
+	var area: Rect2 = room.inside
+	var spot := Vector2(randf_range(area.position.x + 44, area.end.x - 44), randf_range(area.position.y + 24, area.position.y + 84))
 	if player and spot.distance_to(player.position) < 50.0:       # ne robotovi na hlavu
-		spot = Vector2(272, 176) - spot
-	position = spot.clamp(Vector2(40, 36), Vector2(232, 120))
+		spot = room.center * 2.0 - spot
+	position = spot.clamp(area.position + Vector2(24, 20), area.end - Vector2(24, 40))
 	_target = position
 
 
@@ -143,7 +144,7 @@ func _beam_end(angle: float) -> Vector2:
 	var t := INF
 	for axis in 2:
 		if absf(d[axis]) > 0.001:
-			var bound: float = (INSIDE.end[axis] if d[axis] > 0.0 else INSIDE.position[axis])
+			var bound: float = (room.inside.end[axis] if d[axis] > 0.0 else room.inside.position[axis])
 			t = minf(t, (bound - position[axis]) / d[axis])
 	return position + d * maxf(t, 0.0)
 

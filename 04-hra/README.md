@@ -199,16 +199,16 @@ Každá věc patří do jedné vrstvy a „vidí“ jen některé další vrstvy
 ### Generování patra (`floor_gen.gd`)
 
 1. Začne startovní místností uprostřed mřížky 7 × 7.
-2. Náhodně přidává sousední místnosti, dokud jich není 9 + číslo patra (nejvýš 15). Nová místnost smí sousedit jen s jednou existující, takže nevzniknou kruhy ani shluky.
-3. Najde slepé uličky (místnosti s jedněmi dveřmi). Nejvzdálenější od startu (aspoň 3 místnosti daleko) dostane bosse, další dvě se stanou pokladovou místností a obchodem.
-4. Do běžných místností rozmístí bedny a nepřátele – čím dál od startu a čím hlubší patro, tím víc (nejvýš 8). Druh nepřítele losuje podle patra (`floor_theme.gd`), některé udělá elitní. Nepřátelé se nikdy neobjeví hned u dveří. Do každé místnosti přidá 3–6 ozdob na podlahu.
+2. Náhodně přidává sousední místnosti, dokud jich není 9 + číslo patra (nejvýš 15). Nová místnost smí sousedit jen s jednou existující, takže nevzniknou kruhy ani shluky. Asi čtvrtina běžných místností je **velká** jako v Isaacovi: zabere 2 políčka vedle sebe (2 × 1), pod sebou (1 × 2) nebo 2 × 2. Všechna políčka velké místnosti ukazují v datech na tentýž slovník, takže hra najde místnost podle kteréhokoli z nich.
+3. Najde slepé uličky (místnosti s jedněmi dveřmi). Nejvzdálenější od startu (aspoň 3 místnosti daleko) dostane bosse – jeho místnost je vždy velká, skoro vždy široká (na výšku jen v nouzi, protože tam by boss začínal mimo obrazovku). Další dvě malé slepé uličky se stanou pokladovou místností a obchodem.
+4. Do běžných místností rozmístí bedny (každé políčko velké místnosti má své rozestavení) a nepřátele – čím dál od startu a čím hlubší patro, tím víc (nejvýš 8, ve velké místnosti 1,5× až 2× víc). Druh nepřítele losuje podle patra (`floor_theme.gd`), některé udělá elitní. Nepřátelé se nikdy neobjeví hned u dveří. Do každé místnosti přidá 3–6 ozdob na podlahu.
 5. Vybere 6 předmětů pro patro: 2 do pokladu, 3 do obchodu a 1 pro bosse.
 
 Patro je zatím jen slovník (`Dictionary`) s daty. Skutečná místnost se postaví (`room.gd`) až ve chvíli, kdy do ní robot vejde. Co se v ní změní (vyčištění, sebrané věci, rozbité bedny), se zapíše zpátky do dat, takže po návratu vypadá stejně.
 
 ### Průběh hry (`game.gd`)
 
-Hra má čtyři stavy: **TITLE** (hlavní menu) → **PLAYING** (hraje se) ⇄ **PAUSED** (pauza) → **OVER** (robot zničen). Při průchodu dveřmi obrazovka krátce ztmavne, stará místnost zmizí, postaví se nová a robot se objeví u protějších dveří. Poklop za bossem vygeneruje nové patro s vyšším číslem a robota postaví do jeho startovní místnosti.
+Hra má čtyři stavy: **TITLE** (hlavní menu) → **PLAYING** (hraje se) ⇄ **PAUSED** (pauza) → **OVER** (robot zničen). Při průchodu dveřmi obrazovka krátce ztmavne, stará místnost zmizí, postaví se nová a robot se objeví u protějších dveří. Malá místnost (17 × 11 dlaždic) je celá vidět uprostřed obrazovky. Ve velké místnosti **kamera plynule sleduje robota**, ale nikdy neukáže nic mimo místnost (`_camera_target()`); horní lišta má pevné pozadí, aby pod ní posunutá místnost neprosvítala. Poklop za bossem vygeneruje nové patro s vyšším číslem a robota postaví do jeho startovní místnosti.
 
 ## Struktura složky
 
@@ -277,6 +277,7 @@ Soubory `.import` a `.uid` vytváří Godot sám. Patří do gitu a nemají se m
 | hranice známek | `stats.gd` → `LIMITS` |
 | počet nepřátel v místnosti | `floor_gen.gd` → `_fill_normal()` |
 | počet místností | `floor_gen.gd` → `room_count` v `generate()` |
+| jak často je místnost velká | `floor_gen.gd` → `BIG_CHANCE` a `BIG_SHAPES` |
 | názvy, vzhled a úvodní věty pater | `floor_theme.gd` → `ALL` |
 | doba nabíjení EMP | `player.gd` → `emp_recharge` |
 | šance na vzácný předmět | `room.gd` → `RARE_ITEM_ROOM`, `RARE_ITEM_CRATE` |

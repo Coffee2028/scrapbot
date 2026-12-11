@@ -21,7 +21,7 @@ var bounce := 0          # gumové pouzdro: kolikrát se ještě odrazí od zdi
 var blast := 0           # výbušné jádro: síla výbuchu při zásahu (počet kusů)
 var crit := 0.0          # zaměřovací brýle: šance na dvojnásobné poškození
 var _hit_list := []      # nepřátelé, které už tahle střela trefila (průraz je netrefí znovu)
-const INSIDE := Rect2(19, 19, 234, 138)   # vnitřek místnosti zmenšený o poloměr střely
+
 var _done := false
 
 
@@ -63,12 +63,13 @@ func _physics_process(delta: float) -> void:
 			var turn := homing * 0.6 * delta
 			velocity = velocity.rotated(clampf(velocity.angle_to(target.global_position - global_position), -turn, turn))
 	position += velocity * delta
-	if bounce > 0 and not INSIDE.has_point(position):      # gumové pouzdro: odraz od zdi
-		if position.x < INSIDE.position.x or position.x > INSIDE.end.x:
+	var inside: Rect2 = get_parent().inside.grow(-3.0) if bounce > 0 else Rect2()   # vnitřek místnosti bez poloměru střely
+	if bounce > 0 and not inside.has_point(position):      # gumové pouzdro: odraz od zdi
+		if position.x < inside.position.x or position.x > inside.end.x:
 			velocity.x = -velocity.x
-		if position.y < INSIDE.position.y or position.y > INSIDE.end.y:
+		if position.y < inside.position.y or position.y > inside.end.y:
 			velocity.y = -velocity.y
-		position = position.clamp(INSIDE.position, INSIDE.end)
+		position = position.clamp(inside.position, inside.end)
 		bounce -= 1
 		life = maxf(life, 0.3)
 	life -= delta

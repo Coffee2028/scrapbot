@@ -9,9 +9,10 @@ const PLAYER := preload("res://scripts/player.gd")
 const HUD := preload("res://scripts/hud.gd")
 const MENUS := preload("res://scripts/menus.gd")
 
-const ROOM_OFFSET := Vector2(56, 40)     # místnost leží pod horní lištou, uprostřed
-const START_POS := Vector2(136, 88)      # střed místnosti
+const VIEW := Rect2(0, 40, 384, 176)     # kde je vidět místnost: celá šířka pod horní lištou
+const START_POS := Vector2(136, 88)      # střed startovní (malé) místnosti
 # kam se robot postaví v nové místnosti podle toho, kterým směrem šel
+# (u velké místnosti se k tomu přičte posun políčka, do kterého vešel)
 const ENTRY_POS := {
 	Vector2i.UP: Vector2(136, 147),
 	Vector2i.DOWN: Vector2(136, 29),
@@ -33,6 +34,7 @@ var hud: CanvasLayer
 var menus: CanvasLayer
 var fade: ColorRect
 var _shake := 0.0
+var _scroll := Vector2.ZERO      # kamera: kolik pixelů místnosti je odsunuto doleva / nahoru
 var _moving := false
 var shield_hint := false         # nápověda ke Štítovému dronu už se v tomhle pokusu ukázala
 
@@ -40,7 +42,7 @@ var shield_hint := false         # nápověda ke Štítovému dronu už se v tom
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS         # menu musí fungovat i při pauze
 	world = Node2D.new()
-	world.position = ROOM_OFFSET
+	world.position = VIEW.position
 	world.y_sort_enabled = true                     # kdo je níž, je vykreslen před ostatními
 	world.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(world)
@@ -70,12 +72,29 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	# kamera: ve velké místnosti plynule sleduje robota
+	if room and is_instance_valid(player):
+		_scroll = _scroll.lerp(_camera_target(), 1.0 - exp(-8.0 * delta))
+	var offset := Vector2.ZERO
 	# otřes obrazovky: náhodně posuneme celý svět a postupně se uklidní
 	if _shake > 0.0:
 		_shake = move_toward(_shake, 0.0, 22.0 * delta)
-		world.position = ROOM_OFFSET + Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake
-	else:
-		world.position = ROOM_OFFSET
+		offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake
+	world.position = (VIEW.position - _scroll + offset).round()
+
+
+## Kam se má kamera dívat. Malá místnost je uprostřed obrazovky; velká se posouvá
+## za robotem, ale nikdy neukáže nic mimo místnost.
+func _camera_target() -> Vector2:
+	var target := Vector2.ZERO
+	for axis in 2:
+		var room_len: float = room.size_px[axis]
+		var view_len: float = VIEW.size[axis]
+		if room_len <= view_len:
+			target[axis] = (room_len - view_len) / 2.0          # záporné = místnost uprostřed
+		else:
+			target[axis] = clampf(player.position[axis] - view_len / 2.0, 0.0, room_len - view_len)
+	return target
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -192,6 +211,7 @@ func _enter_room(pos: Vector2i, player_pos: Vector2) -> void:
 	player.position = player_pos
 	player.velocity = Vector2.ZERO
 	player.room = room
+	_scroll = _camera_target()             # v nové místnosti kamera skočí rovnou na robota
 	room.start()
 	hud.update_map(rooms, current)
 	hud.show_hint(pos == Vector2i.ZERO)
@@ -204,14 +224,17 @@ func _enter_room(pos: Vector2i, player_pos: Vector2) -> void:
 
 
 ## Robot vešel do otevřených dveří: krátké ztmavnutí a přesun do vedlejší místnosti.
-func _on_door_entered(dir: Vector2i) -> void:
+## door = {"cell", "dir"}: políčko, ze kterého odešel, a směr.
+func _on_door_entered(door: Dictionary) -> void:
 	if _moving or state != State.PLAYING:
 		return
 	_moving = true
 	player.controls_locked = true
 	var tw := create_tween()
 	tw.tween_property(fade, "modulate:a", 1.0, 0.12)
-	tw.tween_callback(_enter_room.bind(current + dir, ENTRY_POS[dir]))
+	var target: Vector2i = door["cell"] + door["dir"]
+	var entry: Vector2 = ENTRY_POS[door["dir"]] + FloorGen.cell_offset(rooms[target], target)
+	tw.tween_callback(_enter_room.bind(target, entry))
 	tw.tween_property(fade, "modulate:a", 0.0, 0.15)
 	tw.tween_callback(_finish_move)
 

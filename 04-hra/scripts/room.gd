@@ -3,13 +3,12 @@ extends Node2D
 ## Postaví se z dat, která připravil floor_gen.gd. Když hráč odejde, místnost
 ## se smaže; co se v ní stalo (vyčištěno, sebrané věci), zůstává v datech.
 
-signal door_entered(dir: Vector2i)
+signal door_entered(door: Dictionary)     # {"cell", "dir"} – kterými dveřmi robot odešel
 signal cleared
 signal hatch_entered
 
 const TILE := 16
-const W := 17          # šířka v dlaždicích včetně zdí
-const H := 11          # výška v dlaždicích včetně zdí
+# dlaždice dveří v malé místnosti; ve velké se posunou o políčko (FloorGen.CELL_TILES)
 const DOOR_TILES := {
 	Vector2i.UP: Vector2i(8, 0),
 	Vector2i.DOWN: Vector2i(8, 10),
@@ -45,6 +44,11 @@ const RARE_ITEM_ROOM := 0.02     # šance na předmět za vyčištění místnos
 const RARE_ITEM_CRATE := 0.015   # šance na předmět z rozbité bedny
 
 var data: Dictionary
+var w := 17                    # šířka v dlaždicích včetně zdí (velká místnost 34)
+var h := 11                    # výška v dlaždicích včetně zdí (velká místnost 22)
+var size_px := Vector2(272, 176)
+var inside := Rect2(16, 16, 240, 144)    # vnitřek bez zdí (v pixelech)
+var center := Vector2(136, 88)
 var _hatch: Area2D             # poklop do dalšího patra (po poražení bosse)
 var theme: Dictionary      # vzhled patra (floor_theme.gd)
 var player: Node2D
@@ -61,6 +65,12 @@ func build(room_data: Dictionary, the_player: Node2D, the_game: Node) -> void:
 	player = the_player
 	game = the_game
 	theme = FloorTheme.of(data["level"])
+	var t := FloorGen.tiles(data)
+	w = t.x
+	h = t.y
+	size_px = Vector2(w, h) * TILE
+	inside = Rect2(TILE, TILE, (w - 2) * TILE, (h - 2) * TILE)
+	center = size_px / 2.0
 	y_sort_enabled = true
 	_build_floor()
 	_build_walls()
@@ -83,7 +93,7 @@ func start() -> void:
 		return
 	if data["type"] == "boss":
 		boss = theme["boss"].new()
-		boss.position = Vector2(136, 60)
+		boss.position = Vector2(center.x, maxf(inside.position.y + 44.0, center.y - 50.0))   # ve vysoké místnosti blíž středu
 		boss.level = data["level"]
 		boss.setup(self, player)
 		boss.died.connect(_on_boss_died)
@@ -130,7 +140,7 @@ func _build_floor() -> void:
 	floor_sprite.texture = theme["floor"]
 	floor_sprite.centered = false
 	floor_sprite.region_enabled = true
-	floor_sprite.region_rect = Rect2(0, 0, (W - 2) * TILE, (H - 2) * TILE)
+	floor_sprite.region_rect = Rect2(0, 0, (w - 2) * TILE, (h - 2) * TILE)
 	floor_sprite.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	floor_sprite.position = Vector2(TILE, TILE)
 	floor_sprite.z_index = -10
@@ -142,28 +152,29 @@ func _build_walls() -> void:
 	walls.collision_layer = 1
 	walls.collision_mask = 0
 	add_child(walls)
-	var door_tiles := {}
-	for d in data["doors"]:
-		door_tiles[DOOR_TILES[d]] = d
-	for x in W:
-		for y in H:
-			if x != 0 and y != 0 and x != W - 1 and y != H - 1:
+	var door_tiles := {}                 # dlaždice → číslo dveří
+	for i in data["doors"].size():
+		var door: Dictionary = data["doors"][i]
+		door_tiles[DOOR_TILES[door["dir"]] + (door["cell"] - data["origin"]) * FloorGen.CELL_TILES] = i
+	for x in w:
+		for y in h:
+			if x != 0 and y != 0 and x != w - 1 and y != h - 1:
 				continue
 			var t := Vector2i(x, y)
-			var center := Vector2(x * TILE + TILE / 2.0, y * TILE + TILE / 2.0)
+			var tile_pos := Vector2(x * TILE + TILE / 2.0, y * TILE + TILE / 2.0)
 			if door_tiles.has(t):
-				_build_door(door_tiles[t], center)
+				_build_door(door_tiles[t], tile_pos)
 				continue
 			var s := Sprite2D.new()
 			s.texture = theme["wall"]
-			s.position = center
+			s.position = tile_pos
 			s.z_index = -5
 			add_child(s)
 			var shape := CollisionShape2D.new()
 			var r := RectangleShape2D.new()
 			r.size = Vector2(TILE, TILE)
 			shape.shape = r
-			shape.position = center
+			shape.position = tile_pos
 			walls.add_child(shape)
 
 
@@ -184,10 +195,10 @@ func _build_decor() -> void:
 func _build_ambient() -> void:
 	var a: Dictionary = theme["ambient"]
 	var p := CPUParticles2D.new()
-	p.position = Vector2(W * TILE / 2.0, H * TILE / 2.0)
+	p.position = center
 	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	p.emission_rect_extents = Vector2((W - 2) * TILE / 2.0, (H - 2) * TILE / 2.0)
-	p.amount = a["amount"]
+	p.emission_rect_extents = inside.size / 2.0
+	p.amount = a["amount"] * data["cells"].size()
 	p.lifetime = 5.0
 	p.preprocess = 5.0                 # ať jsou částice vidět hned po příchodu
 	p.direction = Vector2.UP
@@ -219,16 +230,18 @@ func _build_boss_frame(dir: Vector2i, center: Vector2) -> void:
 	pulse.tween_property(f, "modulate", Color.WHITE, 0.6)
 
 
-func _build_door(dir: Vector2i, center: Vector2) -> void:
+func _build_door(index: int, pos: Vector2) -> void:
+	var door: Dictionary = data["doors"][index]
+	var dir: Vector2i = door["dir"]
 	var s := Sprite2D.new()
 	s.texture = T_DOOR_OPEN
-	s.position = center
+	s.position = pos
 	s.rotation = DOOR_ROTATION[dir]
 	s.z_index = -5
 	add_child(s)
-	_door_sprites[dir] = s
-	if dir in data.get("boss_doors", []):
-		_build_boss_frame(dir, center)
+	_door_sprites[index] = s
+	if door["boss"]:
+		_build_boss_frame(dir, pos)
 	# zábrana, která drží dveře zavřené, dokud jsou v místnosti nepřátelé
 	var blocker := StaticBody2D.new()
 	blocker.collision_layer = 1
@@ -236,10 +249,10 @@ func _build_door(dir: Vector2i, center: Vector2) -> void:
 	var br := RectangleShape2D.new()
 	br.size = Vector2(TILE, TILE)
 	bshape.shape = br
-	blocker.position = center
+	blocker.position = pos
 	blocker.add_child(bshape)
 	add_child(blocker)
-	_door_blockers[dir] = bshape
+	_door_blockers[index] = bshape
 	# průchod: když do něj robot vejde a dveře jsou otevřené, jde se do vedlejší místnosti
 	var trigger := Area2D.new()
 	trigger.collision_layer = 0
@@ -248,11 +261,11 @@ func _build_door(dir: Vector2i, center: Vector2) -> void:
 	var tr := RectangleShape2D.new()
 	tr.size = Vector2(TILE, TILE) - Vector2(abs(dir.x), abs(dir.y)) * 6.0
 	tshape.shape = tr
-	trigger.position = center + Vector2(dir) * 3.0
+	trigger.position = pos + Vector2(dir) * 3.0
 	trigger.add_child(tshape)
 	trigger.body_entered.connect(func(body):
 		if body == player and doors_open:
-			door_entered.emit(dir))
+			door_entered.emit(door))
 	add_child(trigger)
 
 
@@ -261,11 +274,11 @@ func _build_door(dir: Vector2i, center: Vector2) -> void:
 func door_offset(body_pos: Vector2, move: Vector2) -> Vector2:
 	if not doors_open:
 		return Vector2.ZERO
-	for dir in _door_sprites:
-		var d := Vector2(dir)
+	for i in _door_sprites:
+		var d := Vector2(data["doors"][i]["dir"])
 		if move.dot(d) < 0.3:                      # robot nejde směrem k těmto dveřím
 			continue
-		var to_door: Vector2 = _door_sprites[dir].position - body_pos
+		var to_door: Vector2 = _door_sprites[i].position - body_pos
 		var ahead := to_door.dot(d)                # jak daleko jsou dveře před robotem
 		var beside := to_door - d * ahead          # o kolik je robot vedle středu dveří
 		if ahead > -4.0 and ahead < 40.0 and beside.length() < 13.0:
@@ -275,12 +288,12 @@ func door_offset(body_pos: Vector2, move: Vector2) -> Vector2:
 
 func _set_doors(open: bool, with_sound: bool) -> void:
 	doors_open = open
-	for dir in _door_sprites:
-		if dir in data.get("boss_doors", []):          # dveře k bossovi: červené pruhy a lebka
-			_door_sprites[dir].texture = T_BOSS_OPEN if open else T_BOSS_CLOSED
+	for i in _door_sprites:
+		if data["doors"][i]["boss"]:          # dveře k bossovi: červené pruhy a lebka
+			_door_sprites[i].texture = T_BOSS_OPEN if open else T_BOSS_CLOSED
 		else:
-			_door_sprites[dir].texture = T_DOOR_OPEN if open else T_DOOR_CLOSED
-		_door_blockers[dir].set_deferred("disabled", open)
+			_door_sprites[i].texture = T_DOOR_OPEN if open else T_DOOR_CLOSED
+		_door_blockers[i].set_deferred("disabled", open)
 	if with_sound:
 		Sfx.play("door")
 
@@ -345,13 +358,13 @@ func spawn_item(pos: Vector2, id := "") -> void:
 ## Najde místo pro věc na zemi: uvnitř místnosti a ne v bedně ani na podstavci,
 ## jinak by na ni robot nedosáhl. Když je místo obsazené, vezme nejbližší volnou dlaždici.
 func _free_spot(pos: Vector2) -> Vector2:
-	pos = pos.clamp(Vector2(TILE + 8, TILE + 8), Vector2((W - 1) * TILE - 8, (H - 1) * TILE - 8))
+	pos = pos.clamp(Vector2(TILE + 8, TILE + 8), Vector2((w - 1) * TILE - 8, (h - 1) * TILE - 8))
 	if not _blocked(pos):
 		return pos
 	var best := pos
 	var best_dist := INF
-	for x in range(1, W - 1):
-		for y in range(1, H - 1):
+	for x in range(1, w - 1):
+		for y in range(1, h - 1):
 			var c := Vector2(x * TILE + TILE / 2.0, y * TILE + TILE / 2.0)
 			if not _blocked(c) and c.distance_to(pos) < best_dist:
 				best = c
@@ -372,7 +385,7 @@ func _blocked(pos: Vector2) -> bool:
 
 func _add_hatch() -> void:
 	var hatch := Area2D.new()
-	hatch.position = Vector2(136, 104)
+	hatch.position = center + Vector2(0, 16)
 	hatch.collision_layer = 32
 	hatch.collision_mask = 2
 	var s := Sprite2D.new()
@@ -422,13 +435,13 @@ func _on_cleared() -> void:
 	# odměna za vyčištění místnosti
 	var r := randf()
 	if r < 0.25:
-		drop("screw", Vector2(136, 88))
+		drop("screw", center)
 	elif r < 0.37:
-		drop("battery", Vector2(136, 88))
+		drop("battery", center)
 	elif r < 0.45:
-		drop("emp", Vector2(136, 88))
+		drop("emp", center)
 	if randf() < RARE_ITEM_ROOM:
-		spawn_item(Vector2(136, 72))
+		spawn_item(center + Vector2(0, -16))
 	cleared.emit()
 
 
@@ -459,7 +472,7 @@ func _after_boss() -> void:
 	data["hatch"] = true
 	_add_hatch()
 	if data.has("boss_item"):           # odměna za bosse: předmět zdarma nad poklopem
-		spawn_item(Vector2(136, 48), data["boss_item"])
+		spawn_item(center + Vector2(0, -40), data["boss_item"])
 		data.erase("boss_item")
 	cleared.emit()
 

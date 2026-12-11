@@ -14,7 +14,7 @@ enum Mode { MOVE, SWEEP, BOMBS, DASH }
 var mode := Mode.MOVE
 var timer := 1.5
 var _last := -1
-var _target := Vector2(136, 60)
+var _target := Vector2.ZERO
 var _angle := 0.0          # kam právě míří pistole (při oblouku)
 var _base := 0.0
 var _shot := 0.0
@@ -27,6 +27,11 @@ func _init() -> void:
 	hp = 55.0
 	texture = TEX
 	frames = 2
+
+
+func _ready() -> void:
+	super._ready()
+	_target = position
 
 
 func think(delta: float) -> void:
@@ -89,7 +94,9 @@ func _next() -> void:
 			_left = 3 + tier + (1 if angry() else 0)
 			_shot = 0.3
 		Mode.DASH:
-			_target = Vector2(272 - position.x, randf_range(44, 76)).clamp(Vector2(40, 40), Vector2(232, 80))
+			var top: float = room.inside.position.y               # přejede na druhou stranu místnosti
+			_target = Vector2(room.center.x * 2.0 - position.x, randf_range(top + 28, top + 60)).clamp(
+				room.inside.position + Vector2(24, 24), Vector2(room.inside.end.x - 24, top + 64))
 			timer = 1.5
 			Sfx.play("boss_charge")
 
@@ -97,4 +104,5 @@ func _next() -> void:
 func _rest() -> void:
 	mode = Mode.MOVE
 	timer = randf_range(1.0, 1.6) / pace()
-	_target = Vector2(randf_range(60, 212), randf_range(44, 76))
+	var top: float = room.inside.position.y
+	_target = Vector2(randf_range(room.inside.position.x + 44, room.inside.end.x - 44), randf_range(top + 28, top + 60))

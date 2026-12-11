@@ -25,19 +25,26 @@ func _draw() -> void:
 	for c in [frame.position, Vector2(frame.end.x - 2, frame.position.y),
 			Vector2(frame.position.x, frame.end.y - 2), frame.end - Vector2(2, 2)]:
 		draw_rect(Rect2(c, Vector2(2, 2)), Color(0.1, 0.9, 0.82))      # tyrkysové rohy
+	var here: Dictionary = rooms.get(current, {})
+	var drawn := []                 # velká místnost má víc políček, nakreslí se jen jednou
 	for pos in rooms:
 		var r: Dictionary = rooms[pos]
-		var known: bool = r["visited"] or _next_to_visited(pos)
+		if r["id"] in drawn:
+			continue
+		drawn.append(r["id"])
+		var known: bool = r["visited"] or r["cells"].any(_next_to_visited)
 		if not known:
 			continue
-		var p := Vector2(pos.x + LIMIT, pos.y + LIMIT) * (CELL + Vector2(GAP, GAP))
+		var origin: Vector2i = r["origin"]
+		var p := Vector2(origin.x + LIMIT, origin.y + LIMIT) * (CELL + Vector2(GAP, GAP))
+		var box := Rect2(p, Vector2(r["size"]) * (CELL + Vector2(GAP, GAP)) - Vector2(GAP, GAP))
 		var color := Color(0.22, 0.24, 0.3)
 		if r["visited"]:
 			color = Color(0.62, 0.66, 0.72)
-		if pos == current:
+		if is_same(r, here):
 			color = Color(0.1, 0.9, 0.82)
-		draw_rect(Rect2(p, CELL), color)
-		_draw_icon(r["type"], p + CELL / 2.0)
+		draw_rect(box, color)
+		_draw_icon(r["type"], box.get_center())
 
 
 ## Ikonka 5 × 3 px uprostřed políčka (pixel po pixelu, aby byla ostrá).
@@ -65,6 +72,6 @@ func _draw_icon(type: String, center: Vector2) -> void:
 func _next_to_visited(pos: Vector2i) -> bool:
 	for d in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
 		var n: Vector2i = pos + d
-		if rooms.has(n) and rooms[n]["visited"]:
+		if rooms.has(n) and rooms[n]["visited"] and not is_same(rooms[n], rooms[pos]):
 			return true
 	return false
