@@ -4,9 +4,10 @@ extends Node
 ## Klávesy a tlačítka jdou v Nastavení přemapovat (ukládá je settings.gd),
 ## směry páček zůstávají pevné.
 ##
-## Výchozí – klávesnice: WASD pohyb, šipky střelba, E = EMP nálož, Esc = pauza, R = rychlý restart
+## Výchozí – klávesnice: WASD pohyb, šipky střelba, E = EMP nálož, F = vzít / koupit předmět,
+##                        Esc = pauza, R = rychlý restart
 ##           ovladač:    levá páčka / D-pad pohyb, pravá páčka nebo Y/A/X/B střelba,
-##                       LB/RB nebo spouště = EMP, Start = pauza, Select = rychlý restart
+##                       LB nebo spouště = EMP, RB = vzít / koupit, Start = pauza, Select = rychlý restart
 
 signal device_changed(using_pad: bool)
 
@@ -23,8 +24,10 @@ const DEFAULTS := {
 	"shoot_down": [[KEY_DOWN], [JOY_BUTTON_A], [[JOY_AXIS_RIGHT_Y, 1.0]]],
 	"shoot_left": [[KEY_LEFT], [JOY_BUTTON_X], [[JOY_AXIS_RIGHT_X, -1.0]]],
 	"shoot_right": [[KEY_RIGHT], [JOY_BUTTON_B], [[JOY_AXIS_RIGHT_X, 1.0]]],
-	"emp": [[KEY_E, KEY_SHIFT], [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER],
+	"emp": [[KEY_E, KEY_SHIFT], [JOY_BUTTON_LEFT_SHOULDER],
 		[[JOY_AXIS_TRIGGER_LEFT, 1.0], [JOY_AXIS_TRIGGER_RIGHT, 1.0]]],
+	# předměty se berou tlačítkem, ať je hráč omylem nekoupí, když jde kolem
+	"interact": [[KEY_F], [JOY_BUTTON_RIGHT_SHOULDER], []],
 	"pause": [[KEY_ESCAPE, KEY_P], [JOY_BUTTON_START], []],
 	"restart": [[KEY_R], [JOY_BUTTON_BACK], []],
 }
@@ -34,7 +37,7 @@ const LABELS := {
 	"move_left": "Pohyb doleva", "move_right": "Pohyb doprava",
 	"shoot_up": "Střelba nahoru", "shoot_down": "Střelba dolů",
 	"shoot_left": "Střelba doleva", "shoot_right": "Střelba doprava",
-	"emp": "EMP nálož", "pause": "Pauza", "restart": "Rychlý restart",
+	"emp": "EMP nálož", "interact": "Vzít / koupit", "pause": "Pauza", "restart": "Rychlý restart",
 }
 const PAD_NAMES := {
 	JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y",

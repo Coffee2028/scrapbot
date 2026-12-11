@@ -235,13 +235,13 @@ func _volume_row(box: Control) -> Control:
 
 func show_controls(focus := 0) -> void:
 	var box := _new_screen(Color(0.03, 0.035, 0.05, 0.94))
-	_back = show_settings.bind(7)          # zpátky na řádek OVLÁDÁNÍ
-	_text(box, "OVLÁDÁNÍ", 12, TURQUOISE)
+	_back = show_settings.bind(7)          # zpátky na řádek OVLÁDÁNÍ (sedmý řádek nastavení)
+	_text(box, "OVLÁDÁNÍ", 10, TURQUOISE)
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	grid.add_theme_constant_override("h_separation", 4)
-	grid.add_theme_constant_override("v_separation", 1)
+	grid.add_theme_constant_override("v_separation", 0)
 	box.add_child(grid)
 	for head in ["", "Klávesnice", "Ovladač"]:
 		var h := Label.new()
@@ -271,7 +271,6 @@ func show_controls(focus := 0) -> void:
 			b.focus_entered.connect(func(): Sfx.play("blip", -10.0, 0.0))
 			grid.add_child(b)
 			buttons.append(b)
-	_spacer(box, 2)
 	var reset := _button(box, "VÝCHOZÍ OVLÁDÁNÍ", Signal())
 	reset.pressed.connect(func():
 		Settings.reset_bindings()

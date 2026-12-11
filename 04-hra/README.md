@@ -40,7 +40,8 @@ Při prvním otevření Godot chvíli importuje obrázky a zvuky. Vytvoří si p
 |---|---|---|
 | Pohyb | W A S D | levá páčka nebo D-pad |
 | Střelba (4 směry) | šipky | pravá páčka nebo Y / A / X / B |
-| EMP nálož | E nebo Shift | LB / RB nebo spouště |
+| EMP nálož | E nebo Shift | LB nebo spouště |
+| Vzít / koupit předmět | F | RB |
 | Pauza | Esc nebo P | Start |
 | Rychlý restart (po zničení robota) | R | Select |
 | Menu | šipky + Enter, myš | D-pad / levá páčka + A |
@@ -108,7 +109,7 @@ Hlavní menu i pauza mají tlačítko **Nastavení**. Ukládá se do `%APPDATA%\
   - **vzácně** z rozbité bedny (3 %) nebo za vyčištění místnosti (4 %).
 - **HUD:** články baterie (životy), šrouby, EMP nálože s proužkem nabíjení, název patra, minimapa, číslo pokusu a ukazatel života bosse.
 - **Menu:** hlavní menu (s nejhlubším dosaženým patrem), pauza a obrazovka prohry („Robot zničen“ s patrem, kam robot došel).
-- **Pohodlí:** když robot stojí u podstavce, ukáže se název a účinek předmětu (ještě než ho vezme nebo koupí). Nad zasaženým nepřítelem vyskočí číslo poškození. Pauza ukazuje ikony všech předmětů, patro a šrouby.
+- **Pohodlí:** když robot stojí u podstavce, ukáže se název a účinek předmětu. Předměty a zboží v obchodě se berou až tlačítkem **Vzít / koupit** (F / RB), takže je hráč omylem nekoupí, když jde kolem. Šrouby, baterie a nálože zdarma robot sebere, když přes ně projde. Nad zasaženým nepřítelem vyskočí číslo poškození. Pauza ukazuje ikony všech předmětů, patro a šrouby.
 - **Statistiky** pro ověření hypotéz (viz níže).
 
 ## Jak to funguje

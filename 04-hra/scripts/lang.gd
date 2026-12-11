@@ -99,6 +99,9 @@ const EN := {
 	"EMP nálož": "EMP",
 	"Pauza": "Pause",
 	"Rychlý restart": "Quick restart",
+	"Vzít / koupit": "Take / buy",
+	"%s: vzít": "%s: take",
+	"%s: koupit": "%s: buy",
 }
 
 

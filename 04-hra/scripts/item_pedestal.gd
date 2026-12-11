@@ -1,5 +1,7 @@
 extends Area2D
 ## Podstavec s předmětem (v pokladové místnosti zdarma, v obchodě za šrouby).
+## Předmět se bere tlačítkem „vzít / koupit“ (F / RB), když robot stojí u podstavce –
+## jen projít kolem nestačí, aby ho hráč omylem nekoupil.
 
 signal taken(pedestal)
 
@@ -33,7 +35,6 @@ func _ready() -> void:
 	add_child(shape)
 	collision_layer = 32
 	collision_mask = 2
-	body_entered.connect(_on_body)
 	if data.get("price", 0) > 0:
 		var label := Label.new()
 		label.text = Fx.screws(data["price"])
@@ -54,8 +55,8 @@ func _ready() -> void:
 	# popis předmětu: ukáže se, když robot stojí blízko (ať ví, co bere nebo kupuje)
 	_info = Label.new()
 	_info.label_settings = Fx.small_text(Color(0.85, 0.95, 1.0), 6)
-	_info.position = Vector2(-70, -36)
-	_info.size = Vector2(140, 20)
+	_info.position = Vector2(-70, -44)
+	_info.size = Vector2(140, 28)
 	_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_info.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_info.z_index = 20
@@ -71,13 +72,14 @@ func _process(delta: float) -> void:
 	var near: bool = p != null and global_position.distance_to(p.global_position) < 30.0
 	if near and not _info.visible:
 		var item: Dictionary = Items.ALL[data["id"]]
-		_info.text = "%s\n%s" % [tr(item["name"]), tr(item["desc"])]
+		var prompt := tr("%s: koupit" if data.get("price", 0) > 0 else "%s: vzít") % Controls.key_name("interact")
+		_info.text = "%s\n%s\n%s" % [tr(item["name"]), tr(item["desc"]), prompt]
 	_info.visible = near
+	if near and not p.is_dead() and Input.is_action_just_pressed("interact"):
+		_take(p)
 
 
-func _on_body(body: Node) -> void:
-	if not body.has_method("apply_item"):
-		return
+func _take(body: Node) -> void:
 	var price: int = data.get("price", 0)
 	if price > body.screws:
 		if _cooldown <= 0.0:
