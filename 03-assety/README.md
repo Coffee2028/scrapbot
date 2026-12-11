@@ -44,6 +44,7 @@ Základní dlaždice má 16 × 16 px. Hra běží v rozlišení 384 × 216 px a 
 | `crate_cracked.png` | 16 × 16 | naštípnutá bedna (po prvním zásahu) |
 | `door_open.png`, `door_closed.png` | 16 × 16 | dveře (kreslené pro horní stěnu, hra je otáčí) |
 | `door_boss_open.png`, `door_boss_closed.png` | 16 × 16 | dveře do místnosti s bossem (rez, lebka, červené pruhy) |
+| `door_boss_frame.png` | 48 × 16 | rám kolem dveří k bossovi: dva sloupy s červeno-černými pruhy a lampou, uprostřed průhledná díra pro dveře |
 | `hatch.png` | 16 × 16 | poklop do dalšího patra |
 | `pedestal.png` | 16 × 16 | podstavec pro předmět |
 | `pickup_battery.png`, `pickup_screw.png`, `pickup_emp.png` | 8–12 px | věci na zemi |

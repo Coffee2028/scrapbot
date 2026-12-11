@@ -85,7 +85,7 @@ Hlavní menu i pauza mají tlačítko **Nastavení**. Ukládá se do `%APPDATA%\
 
   Od 5. patra (druhé kolo) se v každém patře můžou objevit všichni nepřátelé.
 - **Čím hlouběji, tím těžší:** nepřátelé i boss mají v každém dalším patře o 30 % víc životů a jsou o 8 % rychlejší (nejvýš o 60 %), každé druhé patro je v místnosti o nepřítele víc. Od 3. patra přibývají **elitní nepřátelé** (zlatý nádech, dvojnásobek životů, vždy nechají šroub navíc) – na 3. patře 6 %, každé další o 6 % víc, nejvýš 40 %. V druhém kole pater jsou bossové **MK.II** (rychlejší útoky a víc střel naráz), ve třetím MK.III atd. Robot si mezi patry nechává životy, šrouby i předměty. Pokus končí až zničením robota.
-- **Zavřené dveře** – dokud robot nezničí všechny nepřátele v místnosti, nedostane se ven. Dveře do místnosti s bossem jsou rezavé s lebkou a červenými pruhy, aby hráč věděl, co ho čeká. U otevřených dveří robota jemně navede do středu průchodu, aby se nezasekl o roh zdi.
+- **Zavřené dveře** – dokud robot nezničí všechny nepřátele v místnosti, nedostane se ven. Dveře do místnosti s bossem jsou rezavé s lebkou a mají kolem sebe pulzující výstražný rám (červeno-černé pruhy a lampy), aby hráč z dálky věděl, co ho čeká. U otevřených dveří robota jemně navede do středu průchodu, aby se nezasekl o roh zdi.
 - **9 druhů nepřátel a 4 bossové** (životy rostou o 30 % za patro):
 
 | Nepřítel | Patro | Životy | Chování |
@@ -252,7 +252,7 @@ Hra má čtyři stavy: **TITLE** (hlavní menu) → **PLAYING** (hraje se) ⇄ *
 │       ├── boss_furnace.gd  boss Pec
 │       └── boss_core.gd     boss Jádro
 ├── assets/
-│   ├── sprites/             60 obrázků v pixel artu (z toho 14 animací)
+│   ├── sprites/             61 obrázků v pixel artu (z toho 14 animací)
 │   └── sfx/                 20 zvukových efektů a 5 hudebních smyček (music_*.wav)
 └── screenshoty/             obrázky do tohoto README (Godot je ignoruje díky .gdignore)
 ```

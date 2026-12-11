@@ -24,6 +24,7 @@ const T_DOOR_OPEN := preload("res://assets/sprites/door_open.png")
 const T_DOOR_CLOSED := preload("res://assets/sprites/door_closed.png")
 const T_BOSS_OPEN := preload("res://assets/sprites/door_boss_open.png")
 const T_BOSS_CLOSED := preload("res://assets/sprites/door_boss_closed.png")
+const T_BOSS_FRAME := preload("res://assets/sprites/door_boss_frame.png")
 const T_HATCH := preload("res://assets/sprites/hatch.png")
 
 const ENEMIES := {
@@ -204,6 +205,19 @@ func _build_ambient() -> void:
 	add_child(p)
 
 
+## Výstražný rám kolem dveří k bossovi: sloupy s pruhy a lampami, které pomalu pulzují.
+func _build_boss_frame(dir: Vector2i, center: Vector2) -> void:
+	var f := Sprite2D.new()
+	f.texture = T_BOSS_FRAME
+	f.position = center
+	f.rotation = DOOR_ROTATION[dir]
+	f.z_index = -4
+	add_child(f)
+	var pulse := f.create_tween().set_loops()
+	pulse.tween_property(f, "modulate", Color(1.5, 1.5, 1.5), 0.6)
+	pulse.tween_property(f, "modulate", Color.WHITE, 0.6)
+
+
 func _build_door(dir: Vector2i, center: Vector2) -> void:
 	var s := Sprite2D.new()
 	s.texture = T_DOOR_OPEN
@@ -212,6 +226,8 @@ func _build_door(dir: Vector2i, center: Vector2) -> void:
 	s.z_index = -5
 	add_child(s)
 	_door_sprites[dir] = s
+	if dir in data.get("boss_doors", []):
+		_build_boss_frame(dir, center)
 	# zábrana, která drží dveře zavřené, dokud jsou v místnosti nepřátelé
 	var blocker := StaticBody2D.new()
 	blocker.collision_layer = 1

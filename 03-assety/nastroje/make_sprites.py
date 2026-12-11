@@ -1076,6 +1076,29 @@ grid('door_boss_open', [
     "kk.....rr.....kk",
 ])
 
+# rám kolem dveří k bossovi: dva sloupy s červeno-černými výstražnými pruhy a lampou,
+# uprostřed díra na dveře. Kreslený pro horní stěnu (48 × 16), hra ho otáčí stejně jako dveře.
+def _boss_pillar():
+    rows = []
+    for y in range(16):
+        r = ''
+        for x in range(16):
+            if x == 0 or x == 15 or y == 0 or y == 15:
+                r += 'k'
+            elif y <= 4 and 4 <= x <= 11:                       # lampa nahoře
+                r += 'k' if y in (1, 4) or x in (4, 11) else ('w' if (x, y) == (6, 2) else 'r')
+            elif x >= 13:                                       # hrana u dveří: ocel s nýty
+                r += 'h' if y % 4 == 2 else 'G'
+            else:                                               # šikmé pruhy
+                r += 'r' if (x + y) % 6 < 3 else 'k'
+        rows.append(r)
+    return rows
+
+
+_left = _boss_pillar()
+_right = [r[::-1] for r in _left]
+grid('door_boss_frame', [a + '.' * 16 + b for a, b in zip(_left, _right)])
+
 # ikona hry: robot, 4x zvětšený, na tmavém pozadí
 robot = Image.open(OUT / 'player.png')
 icon = Image.new('RGBA', (64, 64), (16, 18, 26, 255))
