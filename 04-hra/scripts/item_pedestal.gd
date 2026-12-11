@@ -14,6 +14,8 @@ var _t := 0.0
 var _cooldown := 0.0
 
 
+var _for: Node = null
+
 func setup(item_data: Dictionary) -> void:
 	data = item_data
 	position = data["pos"]
@@ -68,14 +70,15 @@ func _process(delta: float) -> void:
 	_t += delta
 	_cooldown -= delta
 	item_sprite.position.y = -7.0 + sin(_t * 3.0) * 1.5
-	var p := get_tree().get_first_node_in_group("player")
+	var p := Fx.nearest_robot(self)
 	var near: bool = p != null and global_position.distance_to(p.global_position) < 30.0
-	if near and not _info.visible:
+	if near and (not _info.visible or _for != p):       # ve hře ve dvou: popis pro bližšího robota
+		_for = p
 		var item: Dictionary = Items.ALL[data["id"]]
-		var prompt := tr("%s: koupit" if data.get("price", 0) > 0 else "%s: vzít") % Controls.key_name("interact")
+		var prompt := tr("%s: koupit" if data.get("price", 0) > 0 else "%s: vzít") % Controls.key_name("interact", Controls.using_pad, p.who)
 		_info.text = "%s\n%s\n%s" % [tr(item["name"]), tr(item["desc"]), prompt]
 	_info.visible = near
-	if near and not p.is_dead() and Input.is_action_just_pressed("interact"):
+	if near and Input.is_action_just_pressed(p.act("interact")):
 		_take(p)
 
 

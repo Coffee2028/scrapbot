@@ -79,8 +79,9 @@ func think(delta: float) -> void:
 			if _pulse >= PULSE_TIME:
 				Sfx.play("emp")
 				Fx.sparks(get_parent(), position, "violet", 30, 140.0)
-				if player and player.position.distance_to(position) <= PULSE_R + 4.0 and player.flight <= 0.0:
-					player.take_damage(1)
+				for r in get_tree().get_nodes_in_group("player"):
+					if r.position.distance_to(position) <= PULSE_R + 4.0 and r.flight <= 0.0:
+						r.take_damage(1)
 				_pulse = 0.0
 				_to_walk(p)
 	queue_redraw()

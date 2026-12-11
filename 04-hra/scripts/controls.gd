@@ -57,6 +57,21 @@ const PAD_NAMES := {
 }
 const ARROWS := {KEY_UP: "↑", KEY_DOWN: "↓", KEY_LEFT: "←", KEY_RIGHT: "→"}
 
+# --- hra ve dvou na jedné obrazovce ---
+# Akce, které patří jednomu robotovi. 2. hráč má stejné akce s předponou „p2_“.
+const PLAY := ["move_up", "move_down", "move_left", "move_right", "shoot_up", "shoot_down",
+	"shoot_left", "shoot_right", "emp", "boost", "interact"]
+# klávesy 2. hráče (pravá půlka klávesnice): IJKL pohyb, numerická klávesnice střelba
+const P2_KEYS := {
+	"move_up": [KEY_I], "move_down": [KEY_K], "move_left": [KEY_J], "move_right": [KEY_L],
+	"shoot_up": [KEY_KP_8], "shoot_down": [KEY_KP_5, KEY_KP_2], "shoot_left": [KEY_KP_4], "shoot_right": [KEY_KP_6],
+	"emp": [KEY_KP_0, KEY_O], "boost": [KEY_KP_ENTER, KEY_H], "interact": [KEY_U],
+}
+const NO_PAD := 99                 # číslo ovladače, který neexistuje (= hráč hraje bez ovladače)
+var coop := false
+var p1_pad := 0                    # ovladač 1. hráče
+var p2_pad := NO_PAD               # ovladač 2. hráče
+
 ## true, když hráč naposledy sáhl na ovladač (podle toho ukazujeme nápovědu)
 var using_pad := false
 var _pad_device := 0
@@ -64,6 +79,22 @@ var _pad_device := 0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	rebuild()
+	Input.joy_connection_changed.connect(func(_device, _connected):
+		if coop:
+			set_coop(true))           # někdo zapojil / odpojil ovladač: rozdělíme je znovu
+
+
+## Hra ve dvou: rozdělí ovladače. Se dvěma ovladači má každý svůj; s jedním hraje
+## 2. hráč na ovladači a 1. na klávesnici; bez ovladače hrají oba na klávesnici.
+func set_coop(on: bool) -> void:
+	coop = on
+	var pads := Input.get_connected_joypads()
+	p1_pad = 0
+	p2_pad = NO_PAD
+	if on:
+		p1_pad = pads[0] if pads.size() >= 2 else NO_PAD
+		p2_pad = pads[1] if pads.size() >= 2 else (pads[0] if pads.size() == 1 else NO_PAD)
 	rebuild()
 
 
@@ -85,7 +116,11 @@ func _input(event: InputEvent) -> void:
 ## Vytvoří všechny akce znovu – výchozí ovládání, přepsané tím, co si hráč přemapoval.
 func rebuild() -> void:
 	for action in DEFAULTS:
-		_add(action, keys(action), buttons(action), DEFAULTS[action][2])
+		# pauzu a restart ve hře ve dvou zmáčkne kdokoli
+		var device: int = p1_pad if action in PLAY else (-1 if coop else 0)
+		_add(action, keys(action), buttons(action), DEFAULTS[action][2], device)
+	for action in PLAY:
+		_add("p2_" + action, P2_KEYS[action], buttons(action), DEFAULTS[action][2], p2_pad)
 
 
 func keys(action: String) -> Array:
@@ -100,7 +135,7 @@ func buttons(action: String) -> Array:
 
 
 ## Vytvoří akci a přidá k ní klávesy, tlačítka ovladače a směry páček.
-func _add(action: String, key_list: Array, button_list: Array, axes: Array) -> void:
+func _add(action: String, key_list: Array, button_list: Array, axes: Array, device := 0) -> void:
 	if InputMap.has_action(action):
 		InputMap.erase_action(action)
 	InputMap.add_action(action, DEADZONE)
@@ -111,16 +146,23 @@ func _add(action: String, key_list: Array, button_list: Array, axes: Array) -> v
 	for button in button_list:
 		var e := InputEventJoypadButton.new()
 		e.button_index = button
+		e.device = device
 		InputMap.action_add_event(action, e)
 	for axis in axes:
 		var e := InputEventJoypadMotion.new()
 		e.axis = axis[0]
 		e.axis_value = axis[1]
+		e.device = device
 		InputMap.action_add_event(action, e)
 
 
 ## Název první klávesy / prvního tlačítka akce, např. „E“, „↑“ nebo „LB“.
-func key_name(action: String, pad := using_pad) -> String:
+## who = 1: pro 2. hráče (ovladač, když nějaký má, jinak jeho klávesy).
+func key_name(action: String, pad := using_pad, who := 0) -> String:
+	if who == 1:
+		pad = p2_pad != NO_PAD
+	elif coop and p1_pad == NO_PAD:
+		pad = false
 	if pad:
 		var b: Array = buttons(action)
 		if b.is_empty():                       # akce jen na spoušti (let = LT)
@@ -131,7 +173,7 @@ func key_name(action: String, pad := using_pad) -> String:
 					return "RT"
 			return "–"
 		return PAD_NAMES.get(b[0], "#%d" % b[0])
-	var k: Array = keys(action)
+	var k: Array = P2_KEYS[action] if who == 1 else keys(action)
 	if k.is_empty():
 		return "–"
 	if ARROWS.has(k[0]):
@@ -144,6 +186,9 @@ func key_name(action: String, pad := using_pad) -> String:
 
 ## Krátký text s ovládáním podle toho, čím hráč zrovna hraje (už přeložený).
 func hint() -> String:
+	if coop:
+		return "%s   ·   %s" % [tr("1. hráč: %s") % tr("ovladač" if p1_pad != NO_PAD else "WASD + šipky"),
+			tr("2. hráč: %s") % tr("ovladač" if p2_pad != NO_PAD else "IJKL + Num 8456, O = EMP, U = vzít")]
 	if using_pad:
 		var aim := tr("P páčka")
 		if not buttons("shoot_up").is_empty():      # rozložení „Isaac“: střílí i Y/A/X/B

@@ -9,13 +9,11 @@ const T_SCREW := preload("res://assets/sprites/pickup_screw.png")
 const T_EMP := preload("res://assets/sprites/pickup_emp.png")
 const MINIMAP := preload("res://scripts/minimap.gd")
 
-var cells_box: HBoxContainer
 var screws_label: Label
-var emps_label: Label
-var emp_icon: TextureRect
-var emp_bar: ProgressBar
-var boots_icon: TextureRect      # raketové boty: ikonka a proužek nabíjení (jen když je robot má)
-var boots_bar: ProgressBar
+# každý robot má svůj panel: {"cells", "emp_icon", "emps", "emp_bar", "boots_icon", "boots_bar", "player"}
+# (raketové boty: ikonka a proužek nabíjení se ukážou, jen když je robot má)
+var _panels: Array = []
+var _p2_box: Control             # panel 2. hráče (vpravo vedle minimapy), jen ve hře ve dvou
 var title_label: Label
 var run_label: Label
 var banner: Label
@@ -25,7 +23,6 @@ var boss_box: Control
 var boss_bar: ProgressBar
 var boss_name: Label
 var boss: Node
-var _player: Node
 var _banner_tween: Tween
 
 
@@ -45,51 +42,16 @@ func _ready() -> void:
 	bar.draw.connect(func(): preload("res://scripts/menu_bg.gd").draw_stripes(bar, Rect2(0, 38, 384, 2), 0.0))
 	root.add_child(bar)
 
-	cells_box = HBoxContainer.new()
-	cells_box.position = Vector2(8, 6)
-	cells_box.add_theme_constant_override("separation", 2)
-	root.add_child(cells_box)
-
 	var screw_icon := TextureRect.new()
 	screw_icon.texture = T_SCREW
 	screw_icon.position = Vector2(8, 20)
 	root.add_child(screw_icon)
-	screws_label = _label(root, Vector2(19, 18), "0")
-	emp_icon = TextureRect.new()
-	emp_icon.texture = T_EMP
-	emp_icon.position = Vector2(40, 19)
-	root.add_child(emp_icon)
-	emps_label = _label(root, Vector2(53, 18), "1")
-	# proužek pod ikonou: jak daleko je nabíjení EMP nálože
-	emp_bar = ProgressBar.new()
-	emp_bar.show_percentage = false
-	emp_bar.max_value = 1.0
-	emp_bar.position = Vector2(40, 31)
-	emp_bar.size = Vector2(10, 2)
-	var ebg := StyleBoxFlat.new()
-	ebg.bg_color = Color(0.1, 0.1, 0.13)
-	var efill := StyleBoxFlat.new()
-	efill.bg_color = Color(0.55, 0.36, 0.9)
-	emp_bar.add_theme_stylebox_override("background", ebg)
-	emp_bar.add_theme_stylebox_override("fill", efill)
-	root.add_child(emp_bar)
-	boots_icon = TextureRect.new()
-	boots_icon.texture = Items.ALL["boots"]["icon"]
-	boots_icon.position = Vector2(68, 17)
-	boots_icon.scale = Vector2(0.75, 0.75)
-	boots_icon.visible = false
-	root.add_child(boots_icon)
-	boots_bar = ProgressBar.new()
-	boots_bar.show_percentage = false
-	boots_bar.max_value = 1.0
-	boots_bar.position = Vector2(69, 31)
-	boots_bar.size = Vector2(10, 2)
-	var bfill := StyleBoxFlat.new()
-	bfill.bg_color = Color(1.0, 0.6, 0.2)
-	boots_bar.add_theme_stylebox_override("background", ebg)
-	boots_bar.add_theme_stylebox_override("fill", bfill)
-	boots_bar.visible = false
-	root.add_child(boots_bar)
+	screws_label = _label(root, Vector2(19, 18), "0")       # šrouby jsou společné pro oba roboty
+	_panels.append(_panel(root, 32, false))
+	_p2_box = Control.new()
+	_p2_box.visible = false
+	root.add_child(_p2_box)
+	_panels.append(_panel(_p2_box, 262, true))
 
 	title_label = _label(root, Vector2(92, 4), "PATRO 1 · SKLAD", 8, Color(0.85, 0.88, 0.95))
 	title_label.size = Vector2(200, 10)
@@ -133,6 +95,56 @@ func _ready() -> void:
 	Controls.device_changed.connect(func(_pad): _refresh_hint())
 
 
+## Články, EMP a boty jednoho robota. x = kde začíná řádek s EMP; right = články zarovnané doprava
+## (panel 2. hráče končí u minimapy a má oranžovou značku „2“).
+func _panel(root: Control, x: float, right: bool) -> Dictionary:
+	var d := {}
+	var cells := HBoxContainer.new()
+	cells.add_theme_constant_override("separation", 2)
+	cells.position = Vector2(8, 6)
+	if right:
+		cells.alignment = BoxContainer.ALIGNMENT_END
+		cells.position = Vector2(196, 6)
+		cells.size = Vector2(120, 10)
+		_label(root, Vector2(x - 10, 18), "2", 8, Color(1.0, 0.6, 0.2))
+	root.add_child(cells)
+	d["cells"] = cells
+	var emp_icon := TextureRect.new()
+	emp_icon.texture = T_EMP
+	emp_icon.position = Vector2(x + 8, 19)
+	root.add_child(emp_icon)
+	d["emp_icon"] = emp_icon
+	d["emps"] = _label(root, Vector2(x + 21, 18), "1")
+	# proužek pod ikonou: jak daleko je nabíjení EMP nálože
+	var ebg := StyleBoxFlat.new()
+	ebg.bg_color = Color(0.1, 0.1, 0.13)
+	d["emp_bar"] = _bar(root, Vector2(x + 8, 31), ebg, Color(0.55, 0.36, 0.9))
+	var boots_icon := TextureRect.new()
+	boots_icon.texture = Items.ALL["boots"]["icon"]
+	boots_icon.position = Vector2(x + 36, 17)
+	boots_icon.scale = Vector2(0.75, 0.75)
+	boots_icon.visible = false
+	root.add_child(boots_icon)
+	d["boots_icon"] = boots_icon
+	d["boots_bar"] = _bar(root, Vector2(x + 37, 31), ebg, Color(1.0, 0.6, 0.2))
+	d["boots_bar"].visible = false
+	return d
+
+
+func _bar(root: Control, pos: Vector2, bg: StyleBox, color: Color) -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.max_value = 1.0
+	bar.position = pos
+	bar.size = Vector2(10, 2)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = color
+	bar.add_theme_stylebox_override("background", bg)
+	bar.add_theme_stylebox_override("fill", fill)
+	root.add_child(bar)
+	return bar
+
+
 func _label(parent: Node, pos: Vector2, text: String, size := 8, color := Color.WHITE) -> Label:
 	var l := Label.new()
 	l.text = text
@@ -151,15 +163,18 @@ func _process(_delta: float) -> void:
 			boss_box.visible = false
 			title_label.visible = true
 	# EMP: číslo = kolik náloží jde položit hned, proužek = nabíjení
-	if is_instance_valid(_player):
-		var usable: int = _player.emps + (1 if _player.emp_charge >= 1.0 else 0)
-		emps_label.text = str(usable)
-		emp_bar.value = _player.emp_charge
-		emp_icon.modulate = Color.WHITE if usable > 0 else Color(0.45, 0.45, 0.5)
-		boots_icon.visible = _player.boots
-		boots_bar.visible = _player.boots
-		boots_bar.value = _player.boost_charge
-		boots_icon.modulate = Color.WHITE if _player.boost_charge >= 1.0 else Color(0.45, 0.45, 0.5)
+	for d in _panels:
+		if not is_instance_valid(d.get("player")):       # robot už zmizel (konec pokusu)
+			continue
+		var p: Node = d["player"]
+		var usable: int = p.emps + (1 if p.emp_charge >= 1.0 else 0)
+		d["emps"].text = str(usable)
+		d["emp_bar"].value = p.emp_charge
+		d["emp_icon"].modulate = Color.WHITE if usable > 0 else Color(0.45, 0.45, 0.5)
+		d["boots_icon"].visible = p.boots
+		d["boots_bar"].visible = p.boots
+		d["boots_bar"].value = p.boost_charge
+		d["boots_icon"].modulate = Color.WHITE if p.boost_charge >= 1.0 else Color(0.45, 0.45, 0.5)
 
 
 func set_floor(level: int) -> void:
@@ -167,14 +182,23 @@ func set_floor(level: int) -> void:
 
 
 func update_player(player: Node) -> void:
-	_player = player
-	for c in cells_box.get_children():
+	var d: Dictionary = _panels[player.who]
+	d["player"] = player
+	var box: HBoxContainer = d["cells"]
+	for c in box.get_children():
 		c.queue_free()
 	for i in player.max_cells:
 		var t := TextureRect.new()
 		t.texture = T_CELL_FULL if i < player.cells else T_CELL_EMPTY
-		cells_box.add_child(t)
+		t.modulate = Color(0.5, 0.5, 0.55) if player.is_dead() else Color.WHITE
+		box.add_child(t)
 	screws_label.text = str(player.screws)
+
+
+## Hra ve dvou: ukáže panel 2. hráče.
+func set_coop(on: bool) -> void:
+	_p2_box.visible = on
+	_panels[1].erase("player")
 
 
 func update_map(rooms: Dictionary, current: Vector2i) -> void:
@@ -214,3 +238,4 @@ func show_hint(visible_now: bool) -> void:
 
 func _refresh_hint() -> void:
 	hint_label.text = Controls.hint()
+	hint_label.position.y = 42.0 if Controls.coop else 26.0     # ve hře ve dvou je v liště panel 2. hráče

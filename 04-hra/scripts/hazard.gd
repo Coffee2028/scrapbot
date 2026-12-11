@@ -55,10 +55,8 @@ func _physics_process(delta: float) -> void:
 		if _t >= life:
 			queue_free()
 			return
-	var player: Node2D = null
-	for body in get_overlapping_bodies():
-		if body.is_in_group("player") and body.flight <= 0.0:
-			player = body
+	# všichni roboti, kteří stojí na ploše (ve hře ve dvou můžou být dva)
+	var robots: Array = get_overlapping_bodies().filter(func(b): return b.is_in_group("player") and b.flight <= 0.0)
 	match kind:
 		"spikes":
 			var phase := fmod(_t, SPIKE_CYCLE)
@@ -70,27 +68,28 @@ func _physics_process(delta: float) -> void:
 			if _hurt.is_empty():
 				Sfx.play("crate", -12.0, 0.5)
 				_hurt.append(null)
-			if player:
-				player.take_damage(1)
+			for r in robots:
+				r.take_damage(1)
 			for body in get_overlapping_bodies():
 				if body.is_in_group("enemies") and not body.flying and body not in _hurt:
 					_hurt.append(body)
 					body.hit(2.0, Vector2.UP, true)
 		"oil":
-			if player:
-				player.slow = 0.15
+			for r in robots:
+				r.slow = 0.15
 		"acid", "fire":
 			sprite.frame = int(_t * (8.0 if kind == "fire" else 3.0)) % 2
-			if player:
+			if not robots.is_empty():
 				_in_acid += delta
 				if _in_acid >= 0.35:              # chvilku to vydrží, pak to žere
-					player.take_damage(1)
+					for r in robots:
+						r.take_damage(1)
 			else:
 				_in_acid = 0.0
 		"speed":
 			sprite.frame = int(_t * 4.0) % 2
-			if player:
-				if player.haste <= 0.0:
+			for r in robots:
+				if r.haste <= 0.0:
 					Sfx.play("jet", -8.0, 0.2)
 					Fx.sparks(get_parent(), position, "turquoise", 8, 60.0)
-				player.haste = 1.2
+				r.haste = 1.2

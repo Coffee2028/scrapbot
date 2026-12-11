@@ -64,8 +64,8 @@ func _process(delta: float) -> void:
 func _pull_to_magnet(delta: float) -> void:
 	if data.get("price", 0) > 0:
 		return
-	var p := get_tree().get_first_node_in_group("player")
-	if p == null or not p.magnet or p.is_dead():
+	var p := Fx.nearest_robot(self, func(r): return r.magnet)
+	if p == null:
 		return
 	if data["kind"] == "battery" and p.cells >= p.max_cells:
 		return
@@ -76,11 +76,11 @@ func _pull_to_magnet(delta: float) -> void:
 
 ## Zboží v obchodě: když robot stojí u něj, cenovka ukáže i tlačítko („F: koupit“).
 func _buy_prompt() -> void:
-	var p := get_tree().get_first_node_in_group("player")
-	var near: bool = p != null and not p.is_dead() and global_position.distance_to(p.global_position) < 18.0
+	var p := Fx.nearest_robot(self)
+	var near: bool = p != null and global_position.distance_to(p.global_position) < 18.0
 	var price_text := Fx.screws(data["price"])
-	_price_label.text = (tr("%s: koupit") % Controls.key_name("interact") + "\n" + price_text) if near else price_text
-	if near and Input.is_action_just_pressed("interact"):
+	_price_label.text = (tr("%s: koupit") % Controls.key_name("interact", Controls.using_pad, p.who) + "\n" + price_text) if near else price_text
+	if near and Input.is_action_just_pressed(p.act("interact")):
 		_try_collect(p)
 
 

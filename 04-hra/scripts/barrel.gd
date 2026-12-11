@@ -60,9 +60,9 @@ func explode() -> void:
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e.position.distance_to(position) <= RADIUS:
 			e.hit(DAMAGE, position.direction_to(e.position), true)
-	var p: Node2D = room.player
-	if p and p.position.distance_to(position) <= RADIUS - 6.0:
-		p.take_damage(1)
+	for p in get_tree().get_nodes_in_group("player"):
+		if p.position.distance_to(position) <= RADIUS - 6.0:
+			p.take_damage(1)
 	for crate in get_tree().get_nodes_in_group("crates"):
 		if not crate.steel and crate.position.distance_to(position) <= RADIUS - 6.0:
 			room.break_crate(crate)

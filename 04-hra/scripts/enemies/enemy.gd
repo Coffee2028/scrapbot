@@ -100,6 +100,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if _statuses(delta):              # zamrzlý (nebo právě shořel): tenhle snímek nic nedělá
 		return
+	_pick_target()
 	think(delta)
 	velocity *= level_speed * (1.0 - 0.15 * freeze_stacks)
 	if anim_fps > 0.0:
@@ -108,6 +109,16 @@ func _physics_process(delta: float) -> void:
 	velocity += knockback
 	knockback = knockback.lerp(Vector2.ZERO, clampf(12.0 * delta, 0.0, 1.0))
 	move_and_slide()
+
+
+## Hra ve dvou: nepřítel jde vždy po bližším živém robotovi.
+func _pick_target() -> void:
+	var best: Node2D = null
+	for r in get_tree().get_nodes_in_group("player"):
+		if not r.is_dead() and (best == null or r.position.distance_to(position) < best.position.distance_to(position)):
+			best = r
+	if best:
+		player = best
 
 
 ## Chování nepřítele – přepisuje ho každý typ nepřítele.

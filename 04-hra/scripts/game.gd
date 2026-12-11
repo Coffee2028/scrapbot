@@ -28,7 +28,9 @@ var rooms := {}                  # data celého patra (z FloorGen)
 var current := Vector2i.ZERO     # souřadnice aktuální místnosti v mřížce
 var level := 1                   # číslo patra (jde se donekonečna)
 var room: Node2D
-var player: CharacterBody2D
+var player: CharacterBody2D      # 1. hráč (místnosti a menu pracují s ním)
+var players: Array = []          # všichni roboti: 1, nebo 2 ve hře ve dvou
+var coop := false                # hra ve dvou na jedné obrazovce
 var world: Node2D                # obsahuje místnost a robota; při otřesu se posouvá
 var hud: CanvasLayer
 var menus: CanvasLayer
@@ -63,6 +65,7 @@ func _ready() -> void:
 	fade_layer.add_child(fade)
 
 	menus.play_pressed.connect(start_run)
+	menus.coop_pressed.connect(start_run.bind(true))
 	menus.resume_pressed.connect(resume)
 	menus.restart_pressed.connect(_restart)
 	menus.menu_pressed.connect(go_to_menu)
@@ -74,7 +77,11 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	# kamera: ve velké místnosti plynule sleduje robota
 	if room and is_instance_valid(player):
-		_scroll = _scroll.lerp(_camera_target(), 1.0 - exp(-8.0 * delta))
+		var target := _camera_target()
+		_scroll = _scroll.lerp(target, 1.0 - exp(-8.0 * delta))
+		if coop:                         # ve hře ve dvou nesmí nikdo utéct z obrazovky
+			for p in players:
+				p.leash = Rect2(target, VIEW.size).grow_individual(-8, -14, -8, -8)
 	var offset := Vector2.ZERO
 	# otřes obrazovky: náhodně posuneme celý svět a postupně se uklidní
 	if _shake > 0.0:
@@ -84,16 +91,22 @@ func _process(delta: float) -> void:
 
 
 ## Kam se má kamera dívat. Malá místnost je uprostřed obrazovky; velká se posouvá
-## za robotem, ale nikdy neukáže nic mimo místnost.
+## za robotem (ve hře ve dvou za středem mezi živými roboty), ale nikdy neukáže nic mimo místnost.
 func _camera_target() -> Vector2:
 	var target := Vector2.ZERO
+	var alive := players.filter(func(p): return not p.is_dead())
+	if alive.is_empty():
+		alive = players
+	var focus := Vector2.ZERO
+	for p in alive:
+		focus += p.position / alive.size()
 	for axis in 2:
 		var room_len: float = room.size_px[axis]
 		var view_len: float = VIEW.size[axis]
 		if room_len <= view_len:
 			target[axis] = (room_len - view_len) / 2.0          # záporné = místnost uprostřed
 		else:
-			target[axis] = clampf(player.position[axis] - view_len / 2.0, 0.0, room_len - view_len)
+			target[axis] = clampf(focus[axis] - view_len / 2.0, 0.0, room_len - view_len)
 	return target
 
 
@@ -118,7 +131,8 @@ func _notification(what: int) -> void:
 
 # ---------- průběh pokusu ----------
 
-func start_run() -> void:
+## two = true: hra ve dvou (tlačítko „2 HRÁČI“).
+func start_run(two := false) -> void:
 	get_tree().paused = false
 	Engine.time_scale = 1.0
 	menus.hide_all()
@@ -128,16 +142,26 @@ func start_run() -> void:
 	shield_hint = false
 	rooms = FloorGen.generate(rng, level)["rooms"]
 
-	player = PLAYER.new()
-	player.stats_changed.connect(func(): hud.update_player(player))
-	player.died.connect(_on_player_died)
-	world.add_child(player)
+	coop = two
+	Controls.set_coop(two)
+	hud.set_coop(two)
+	for i in (2 if two else 1):
+		var p := PLAYER.new()
+		p.who = i
+		if i == 1:
+			p.partner = players[0]           # šrouby jsou společné
+		p.stats_changed.connect(hud.update_player.bind(p))
+		p.died.connect(_on_player_died.bind(p))
+		world.add_child(p)
+		players.append(p)
+	player = players[0]
 
 	Stats.start_run()
 	hud.visible = true
 	hud.hide_boss()
 	hud.set_floor(level)
-	hud.update_player(player)
+	for p in players:
+		hud.update_player(p)
 	_enter_room(Vector2i.ZERO, START_POS)
 	state = State.PLAYING
 	hud.show_banner("%s\n%s" % [tr(FloorTheme.of(level)["intro"]), tr(FloorTheme.of(level)["goal"])], 2.5)
@@ -145,7 +169,7 @@ func start_run() -> void:
 
 func _restart() -> void:
 	Stats.end_run("vzdal")          # když už pokus skončil, nic se nezapíše podruhé
-	start_run()
+	start_run(coop)
 
 
 func go_to_menu() -> void:
@@ -154,6 +178,7 @@ func go_to_menu() -> void:
 	get_tree().paused = false
 	Engine.time_scale = 1.0
 	_clear_world()
+	Controls.set_coop(false)
 	hud.visible = false
 	state = State.TITLE
 	menus.show_title()
@@ -190,6 +215,7 @@ func _clear_world() -> void:
 		child.queue_free()
 	room = null
 	player = null
+	players.clear()
 
 
 # ---------- místnosti ----------
@@ -208,9 +234,12 @@ func _enter_room(pos: Vector2i, player_pos: Vector2) -> void:
 	room.door_entered.connect(_on_door_entered)
 	room.hatch_entered.connect(_on_hatch_entered)
 	world.add_child(room)
-	player.position = player_pos
-	player.velocity = Vector2.ZERO
-	player.room = room
+	for p in players:                     # ve hře ve dvou vejdou oba roboti spolu, kousek od sebe
+		p.position = player_pos + (Vector2(-5.0 + 10.0 * p.who, 0.0) if coop else Vector2.ZERO)
+		p.velocity = Vector2.ZERO
+		p.room = room
+		if p.is_dead() and coop:          # zničený robot se v nové místnosti vrátí s 1 článkem
+			p.revive()
 	_scroll = _camera_target()             # v nové místnosti kamera skočí rovnou na robota
 	room.start()
 	hud.update_map(rooms, current)
@@ -229,7 +258,7 @@ func _on_door_entered(door: Dictionary) -> void:
 	if _moving or state != State.PLAYING:
 		return
 	_moving = true
-	player.controls_locked = true
+	_lock(true)
 	var tw := create_tween()
 	tw.tween_property(fade, "modulate:a", 1.0, 0.12)
 	var target: Vector2i = door["cell"] + door["dir"]
@@ -241,8 +270,13 @@ func _on_door_entered(door: Dictionary) -> void:
 
 func _finish_move() -> void:
 	_moving = false
-	if is_instance_valid(player):
-		player.controls_locked = false
+	_lock(false)
+
+
+func _lock(on: bool) -> void:
+	for p in players:
+		if is_instance_valid(p):
+			p.controls_locked = on
 
 
 # ---------- události z místností ----------
@@ -295,7 +329,7 @@ func _on_hatch_entered() -> void:
 	if _moving or state != State.PLAYING:
 		return
 	_moving = true
-	player.controls_locked = true
+	_lock(true)
 	Sfx.play("door")
 	var tw := create_tween()
 	tw.tween_property(fade, "modulate:a", 1.0, 0.4)
@@ -317,8 +351,12 @@ func _next_floor() -> void:
 	hud.show_banner(text, 3.0)
 
 
-func _on_player_died() -> void:
+func _on_player_died(who: Node = null) -> void:
 	if state != State.PLAYING:
+		return
+	if players.any(func(p): return not p.is_dead()):
+		# hra ve dvou: druhý robot hraje dál, zničený se vrátí v další místnosti
+		hud.show_banner(tr("%d. hráč zničen – vrátí se v další místnosti") % (who.who + 1), 2.5)
 		return
 	state = State.OVER
 	Stats.end_run("smrt")

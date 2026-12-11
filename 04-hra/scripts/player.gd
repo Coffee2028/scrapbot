@@ -7,6 +7,7 @@ signal stats_changed      # něco se změnilo na HUD (baterie, šrouby, nálože
 signal died
 
 const TEX := preload("res://assets/sprites/player_anim.png")   # 4 snímky: stání, mrknutí, 2× chůze
+const TEX_P2 := preload("res://assets/sprites/player2_anim.png")   # 2. hráč: oranžový robot
 const EMP_SCRIPT := preload("res://scripts/emp.gd")
 const BODY_OFFSET := Vector2(0, 2)   # tělo (kolize) je o 2 px níž než střed obrázku
 
@@ -57,12 +58,25 @@ const PIT_LAYER := 64
 # --- zdroje ---
 var max_cells := 3
 var cells := 3
-var screws := 0
+# šrouby: ve hře ve dvou má 2. robot odkaz na 1. (partner) a šrouby jsou společné
+var partner: Node = null
+var _screws := 0
+var screws: int:
+	get:
+		return partner.screws if partner else _screws
+	set(value):
+		if partner:
+			partner.screws = value
+		else:
+			_screws = value
 var emp_charge := 1.0        # nabíjecí EMP nálož: 0 = právě použitá, 1 = připravená
 var emps := 0                # nálože navíc (ze země a z obchodu), nenabíjejí se
 var items: Array[String] = []
 
 var room: Node2D             # aktuální místnost (do ní přidáváme střely)
+# --- hra ve dvou ---
+var who := 0                 # 0 = 1. hráč, 1 = 2. hráč (jiné ovládání a barva)
+var leash := Rect2()         # kam až smí robot dojít (okraj obrazovky); prázdné = kamkoli
 var controls_locked := false
 var sprite: Sprite2D
 var _cooldown := 0.0
@@ -76,7 +90,7 @@ var _hover := 0.0            # jak dlouho už robot visí nad jámou po skončen
 
 func _ready() -> void:
 	sprite = Sprite2D.new()
-	sprite.texture = TEX
+	sprite.texture = TEX_P2 if who == 1 else TEX
 	sprite.hframes = 4
 	add_child(sprite)
 	add_to_group("player")    # aby ho našly věci na zemi (magnet)
@@ -112,7 +126,7 @@ func _physics_process(delta: float) -> void:
 	emp_charge = minf(emp_charge + delta / emp_recharge, 1.0)
 	if boots:
 		boost_charge = minf(boost_charge + delta / BOOST_RECHARGE, 1.0)
-		if not controls_locked and flight <= 0.0 and boost_charge >= 1.0 and Input.is_action_just_pressed("boost"):
+		if not controls_locked and flight <= 0.0 and boost_charge >= 1.0 and Input.is_action_just_pressed(act("boost")):
 			_take_off()
 	if flight > 0.0:
 		_fly(delta)
@@ -123,7 +137,7 @@ func _physics_process(delta: float) -> void:
 	var move := Vector2.ZERO
 	var aim := Vector2.ZERO
 	if not controls_locked:
-		move = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+		move = Input.get_vector(act("move_left"), act("move_right"), act("move_up"), act("move_down"))
 		aim = _aim_direction()
 	slow -= delta
 	haste -= delta
@@ -132,6 +146,7 @@ func _physics_process(delta: float) -> void:
 	if haste > 0.0 and move != Vector2.ZERO and int(_t * 20.0) % 3 == 0:
 		Fx.sparks(get_parent(), position + Vector2(0, 6), "turquoise", 1, 15.0)   # stopa za robotem
 	_door_assist(move)
+	_keep_on_screen()
 	move_and_slide()
 
 	# animace: při chůzi střídá nohy (každý poskok jiná), když stojí, občas mrkne
@@ -148,7 +163,7 @@ func _physics_process(delta: float) -> void:
 		sprite.flip_h = move.x < 0.0
 
 	_fire(aim, delta)
-	if not controls_locked and Input.is_action_just_pressed("emp"):
+	if not controls_locked and Input.is_action_just_pressed(act("emp")):
 		_drop_emp()
 
 	# dotyk s nepřítelem bolí
@@ -156,6 +171,21 @@ func _physics_process(delta: float) -> void:
 		if body.is_in_group("enemies") and body.is_active() and not body.harmless:
 			take_damage(1)
 			break
+
+
+## Název akce pro tohohle robota: 2. hráč má akce s předponou „p2_“ (viz controls.gd).
+func act(action: String) -> String:
+	return "p2_" + action if who == 1 else action
+
+
+## Ve hře ve dvou nesmí robot odejít z obrazovky (kamera je mezi oběma roboty).
+func _keep_on_screen() -> void:
+	if not leash.has_area():
+		return
+	if (position.x < leash.position.x and velocity.x < 0.0) or (position.x > leash.end.x and velocity.x > 0.0):
+		velocity.x = 0.0
+	if (position.y < leash.position.y and velocity.y < 0.0) or (position.y > leash.end.y and velocity.y > 0.0):
+		velocity.y = 0.0
 
 
 ## Když robot míří do otevřených dveří a je jen kousek vedle, jemně ho navedeme
@@ -174,10 +204,10 @@ func _door_assist(move: Vector2) -> void:
 ## Směr střelby: na klávesnici jen do 4 stran (převládající směr), na ovladači
 ## s volným míření kamkoli, kam ukazuje pravá páčka.
 func _aim_direction() -> Vector2:
-	var v := Input.get_vector("shoot_left", "shoot_right", "shoot_up", "shoot_down")
+	var v := Input.get_vector(act("shoot_left"), act("shoot_right"), act("shoot_up"), act("shoot_down"))
 	if v == Vector2.ZERO:
 		return Vector2.ZERO
-	if Settings.free_aim and Controls.using_pad:
+	if Settings.free_aim and (Controls.using_pad if who == 0 else Controls.p2_pad != Controls.NO_PAD):
 		return v.normalized()
 	# šipky / tlačítka: 8 směrů – dvě šipky naráz (třeba nahoru + doprava) střílí šikmo
 	var d := Vector2(signf(v.x) if absf(v.x) > 0.3 else 0.0, signf(v.y) if absf(v.y) > 0.3 else 0.0)
@@ -446,7 +476,23 @@ func _die() -> void:
 	velocity = Vector2.ZERO
 	Fx.explosion(get_parent(), position, true)
 	Sfx.play("explode", 3.0)
+	collision_layer = 0              # vrak: střely nepřátel jím prolétají
+	flight = 0.0
+	charge = 0.0
+	queue_redraw()
 	died.emit()
+
+
+## Hra ve dvou: zničený robot se v další místnosti vrátí s jedním článkem.
+func revive() -> void:
+	_dead = false
+	cells = 1
+	_invulnerable = 2.0
+	sprite.modulate = Color.WHITE
+	collision_layer = 2
+	collision_mask = 1 | PIT_LAYER
+	Fx.sparks(get_parent(), position, "turquoise", 16, 80.0)
+	stats_changed.emit()
 
 
 func is_dead() -> bool:

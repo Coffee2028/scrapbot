@@ -55,6 +55,23 @@ Při prvním otevření Godot chvíli importuje obrázky a zvuky. Vytvoří si p
 - **Rozložení ovladače** (Nastavení): **Isaac** – střílí pravá páčka i Y/A/X/B, LB = EMP, RB = vzít / koupit; **Páčky** – střílí jen pravá páčka, A = vzít / koupit, B = EMP (LB / RB fungují taky).
 - Klávesy i tlačítka ovladače jde **přemapovat** v Nastavení → Ovládání (vyber akci a stiskni novou klávesu / tlačítko). Směry páček zůstávají pevné.
 
+### Hra ve dvou (tlačítko „2 HRÁČI“)
+
+Dva roboti na jedné obrazovce: 1. hráč je tyrkysový, 2. hráč **oranžový**. Ovladače se rozdělí samy:
+
+| Ovladače | 1. hráč | 2. hráč |
+|---|---|---|
+| žádný | klávesnice: WASD + šipky, E, F, mezerník | klávesnice: **I J K L** pohyb, **Num 8 4 5 6** střelba (i Num 2), **O** nebo Num 0 = EMP, **U** = vzít / koupit, **H** nebo Num Enter = let |
+| jeden | klávesnice | ovladač (nebo jeho klávesy) |
+| dva | 1. ovladač (nebo klávesnice) | 2. ovladač (nebo jeho klávesy) |
+
+- Pauzu a restart zmáčkne kdokoli. Přemapování v Nastavení platí pro 1. hráče; 2. hráč má pevné klávesy (tlačítka ovladače má stejná jako 1. hráč).
+- **Šrouby jsou společné**, ale každý robot má své články, EMP nálože a předměty – předmět dostane ten, kdo ho vezme (nebo koupí).
+- Nepřátelé jdou vždy po **bližším** robotovi. Výbuchy, lasery bossů a nebezpečné plochy zraní oba.
+- Kamera se dívá doprostřed mezi roboty; ve velké místnosti nesmí nikdo utéct z obrazovky.
+- Když je jeden robot zničen, zůstane z něj šedý vrak a druhý hraje dál. **V další místnosti se vrak vrátí s 1 článkem** (a 2 s nezranitelností). Pokus končí, až jsou zničeni oba.
+- Panel 2. hráče (oranžová „2“, články, EMP) je v liště vpravo vedle minimapy.
+
 ## Nastavení
 
 Hlavní menu i pauza mají tlačítko **Nastavení**. Ukládá se do `%APPDATA%\SCRAPBOT\settings.cfg` (odděleně od statistik).
@@ -298,7 +315,7 @@ Hra má čtyři stavy: **TITLE** (hlavní menu) → **PLAYING** (hraje se) ⇄ *
 │       ├── boss_furnace.gd  boss Pec
 │       └── boss_core.gd     boss Jádro
 ├── assets/
-│   ├── sprites/             101 obrázků v pixel artu (z toho 25 animací)
+│   ├── sprites/             102 obrázků v pixel artu (z toho 26 animací)
 │   └── sfx/                 20 zvukových efektů a 5 hudebních smyček (music_*.wav)
 └── screenshoty/             obrázky do tohoto README (Godot je ignoruje díky .gdignore)
 ```
@@ -366,4 +383,5 @@ Hra sama zapisuje data, která jsou potřeba k ověření [hypotéz z ideového 
 
 ## Známá omezení prototypu
 
+- Hra ve dvou: 2. hráč si nemůže přemapovat klávesy; na notebooku bez numerické klávesnice potřebuje ovladač. V pauze jsou vidět jen předměty 1. hráče.
 - Grafika a zvuky jsou prototypové, vygenerované skripty (viz [03 – Assety](../03-assety/README.md)).

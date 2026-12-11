@@ -150,13 +150,12 @@ func _beam_end(angle: float) -> Vector2:
 
 
 func _hurt_by_beams() -> void:
-	if player == null:
-		return
-	for a in _beams:
-		var closest := Geometry2D.get_closest_point_to_segment(player.position, position, _beam_end(a))
-		if closest.distance_to(player.position) < 5.0:
-			player.take_damage(1)
-			return
+	for p in get_tree().get_nodes_in_group("player"):      # ve hře ve dvou pálí oba roboty
+		for a in _beams:
+			var closest := Geometry2D.get_closest_point_to_segment(p.position, position, _beam_end(a))
+			if closest.distance_to(p.position) < 5.0:
+				p.take_damage(1)
+				break
 
 
 func _draw_beams() -> void:

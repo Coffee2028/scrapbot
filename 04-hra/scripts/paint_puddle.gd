@@ -27,9 +27,9 @@ func _physics_process(delta: float) -> void:
 	if life <= 0.0:
 		queue_free()
 		return
-	var p := get_tree().get_first_node_in_group("player")
-	if p and life > 0.5 and global_position.distance_to(p.global_position) < 9.0:
-		p.slow = 0.15
+	for p in get_tree().get_nodes_in_group("player"):
+		if life > 0.5 and global_position.distance_to(p.global_position) < 9.0:
+			p.slow = 0.15
 
 
 ## Světlý obrys kolem kaluže, který pomalu pulzuje, aby byla na tmavé podlaze dobře vidět.

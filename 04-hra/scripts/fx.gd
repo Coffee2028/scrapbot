@@ -78,6 +78,17 @@ static func float_text(parent: Node, pos: Vector2, text: String, color := Color.
 
 
 ## Správný tvar slova: 1 šroub, 2–4 šrouby, 5 a víc šroubů (anglicky 1 screw, 2 screws).
+## Nejbližší živý robot k věci (ve hře ve dvou jsou dva). filter = jen roboti, pro které platí.
+static func nearest_robot(node: Node2D, filter := Callable()) -> Node2D:
+	var best: Node2D = null
+	for r in node.get_tree().get_nodes_in_group("player"):
+		if r.is_dead() or (filter.is_valid() and not filter.call(r)):
+			continue
+		if best == null or r.global_position.distance_to(node.global_position) < best.global_position.distance_to(node.global_position):
+			best = r
+	return best
+
+
 static func screws(n: int) -> String:
 	if Lang.is_english():
 		return "1 screw" if n == 1 else "%d screws" % n

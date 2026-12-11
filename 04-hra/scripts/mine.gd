@@ -34,9 +34,9 @@ func _boom() -> void:
 	Sfx.play("explode", -6.0)
 	if room.has_method("shake"):
 		room.shake(2.0)
-	var p: Node2D = room.get("player")
-	if p and p.position.distance_to(position) <= RADIUS and p.flight <= 0.0:
-		p.take_damage(1)
+	for p in get_tree().get_nodes_in_group("player"):
+		if p.position.distance_to(position) <= RADIUS and p.flight <= 0.0:
+			p.take_damage(1)
 	for b in get_tree().get_nodes_in_group("barrels"):
 		if b.get_parent() == room and b.position.distance_to(position) <= RADIUS:
 			b.hit.call_deferred(99.0)

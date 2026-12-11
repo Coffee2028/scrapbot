@@ -37,8 +37,9 @@ func think(delta: float) -> void:
 func _burst() -> void:
 	for i in 8:
 		shoot(Vector2.RIGHT.rotated(TAU * i / 8.0), 62.0, 1.5, T_PAINT)
-	if player and global_position.distance_to(player.global_position) < 18.0:
-		player.take_damage(1)
+	for p in get_tree().get_nodes_in_group("player"):
+		if global_position.distance_to(p.global_position) < 18.0:
+			p.take_damage(1)
 	count_kill = false             # zničila se sama, robotovi se to nepočítá
 	die()
 

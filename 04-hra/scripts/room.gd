@@ -341,7 +341,7 @@ func _build_door(index: int, pos: Vector2) -> void:
 	trigger.position = pos + Vector2(dir) * 3.0
 	trigger.add_child(tshape)
 	trigger.body_entered.connect(func(body):
-		if body == player and doors_open and not _hidden(door):
+		if body.is_in_group("player") and not body.is_dead() and doors_open and not _hidden(door):
 			door_entered.emit(door))
 	add_child(trigger)
 
@@ -644,14 +644,15 @@ func _on_item_taken(ped: Node2D) -> void:
 
 ## Poklop: když u něj robot stojí, ukáže se nápověda; tlačítkem „vzít“ sestoupí.
 func _process(_delta: float) -> void:
-	if _hatch == null or player == null:
+	if _hatch == null:
 		return
 	var hint: Label = _hatch.get_meta("hint")
-	var near := _hatch.global_position.distance_to(player.global_position) < 16.0
-	if near and not hint.visible:
-		hint.text = tr("%s: sestoupit") % Controls.key_name("interact")
+	var p: Node2D = Fx.nearest_robot(_hatch)
+	var near := p != null and _hatch.global_position.distance_to(p.global_position) < 16.0
+	if near:
+		hint.text = tr("%s: sestoupit") % Controls.key_name("interact", Controls.using_pad, p.who)
 	hint.visible = near
-	if near and not player.is_dead() and Input.is_action_just_pressed("interact"):
+	if near and Input.is_action_just_pressed(p.act("interact")):
 		hatch_entered.emit()
 
 

@@ -1474,6 +1474,16 @@ def _proto(glow):
 
 sheet('boss_proto', [_proto(False), _proto(True)])
 
+# ---------- 2. hráč – stejný robot, ale oranžová světla místo tyrkysových ----------
+_p2 = Image.open(OUT / 'player_anim.png').convert('RGBA')
+_p2px = _p2.load()
+_P2_SWAP = {PAL['t']: (255, 150, 40, 255), PAL['T']: (170, 80, 20, 255)}
+for _x in range(_p2.width):
+    for _y in range(_p2.height):
+        if _p2px[_x, _y] in _P2_SWAP:
+            _p2px[_x, _y] = _P2_SWAP[_p2px[_x, _y]]
+_p2.save(OUT / 'player2_anim.png')
+
 # ikona hry: robot, 4x zvětšený, na tmavém pozadí
 robot = Image.open(OUT / 'player.png')
 icon = Image.new('RGBA', (64, 64), (16, 18, 26, 255))

@@ -6,6 +6,7 @@ extends CanvasLayer
 ## Texty jsou česky; v angličtině je Godot přeloží sám (viz lang.gd).
 
 signal play_pressed
+signal coop_pressed          # hra ve dvou
 signal resume_pressed
 signal restart_pressed
 signal menu_pressed
@@ -114,7 +115,14 @@ func show_title() -> void:
 	hand.position = Vector2(-0.5, 8)
 	_arm.add_child(hand)
 	_robot.add_child(_arm)
-	var play := _button(box, "HRÁT", play_pressed)
+	# HRÁT a 2 HRÁČI vedle sebe (dohromady stejně široké jako ostatní tlačítka)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 4)
+	box.add_child(row)
+	var play := _button(row, "HRÁT", play_pressed)
+	play.custom_minimum_size.x = 58
+	_button(row, "2 HRÁČI", coop_pressed).custom_minimum_size.x = 58
 	_button(box, "REKORDY", Signal()).pressed.connect(show_records)
 	_button(box, "NASTAVENÍ", Signal()).pressed.connect(_open_settings.bind(show_title))
 	_button(box, "KONEC", quit_pressed)
