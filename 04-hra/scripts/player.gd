@@ -43,6 +43,11 @@ var capacitor := false       # paprsek se nabíjí 2× rychleji
 var prism := false           # paprsek a laser se rozdělí na 3
 var charge := 0.0            # paprskomet: nabití 0..1
 var _aim_last := Vector2.RIGHT
+# --- verze 0.9: tajné předměty ---
+var backup := false          # Záložní jádro: jednou místo zničení obnoví 2 články
+var twin_emp := false        # Dvojitá nálož: EMP bouchne podruhé o půl sekundy později
+var golden := false          # Zlatý šroub: šroub má cenu dvou
+const BUDDY := preload("res://scripts/buddy.gd")
 const BEAM := preload("res://scripts/beam.gd")
 const SAW := preload("res://scripts/saw.gd")
 const BOOST_TIME := 1.2
@@ -388,6 +393,15 @@ func _drop_emp() -> void:
 	emp.radius *= emp_size
 	emp.position = position
 	room.add_child(emp)
+	if twin_emp:                         # Dvojitá nálož: druhá na stejném místě o kousek později
+		var pos := position
+		var r := room
+		get_tree().create_timer(0.5, false).timeout.connect(func():
+			if is_instance_valid(r):
+				var second := EMP_SCRIPT.new()
+				second.radius *= emp_size
+				second.position = pos
+				r.add_child(second))
 
 
 func take_damage(amount: int) -> void:
@@ -403,6 +417,15 @@ func take_damage(amount: int) -> void:
 	stats_changed.emit()
 	if armor:
 		call_deferred("_armor_burst")   # odloženě: zásah přišel uprostřed fyziky
+	if cells <= 0 and backup:           # Záložní jádro: druhá šance
+		backup = false
+		cells = 2
+		_invulnerable = 2.0
+		Sfx.play("record")
+		Fx.sparks(get_parent(), position, "turquoise", 24, 110.0)
+		Fx.float_text(get_parent(), position + Vector2(0, -12), tr("Záložní jádro!"), Color(0.1, 0.9, 0.82), 8)
+		stats_changed.emit()
+		return
 	if cells <= 0:
 		_die()
 
@@ -501,6 +524,21 @@ func apply_item(id: String) -> void:
 			corrode_chance += 0.5
 		"capacitor":
 			capacitor = true
+		# --- verze 0.9: tajné předměty ---
+		"core":
+			backup = true
+		"twin":
+			twin_emp = true
+		"buddy":
+			var b := BUDDY.new()
+			b.player = self
+			add_child(b)
+		"overclock":
+			damage *= 1.25
+			fire_delay = maxf(fire_delay * 0.8, 0.08)
+			speed = minf(speed * 1.1, 150.0)
+		"golden":
+			golden = true
 		"prism":
 			prism = true
 	stats_changed.emit()

@@ -53,6 +53,8 @@ func _explode() -> void:
 		if crate.global_position.distance_to(global_position) <= radius:
 			if room and room.has_method("break_crate"):
 				room.break_crate(crate)
+	if room and room.has_method("reveal_secret"):                # prasklá zeď → tajná místnost
+		room.reveal_secret(position, radius)
 
 
 func _draw() -> void:

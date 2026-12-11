@@ -41,6 +41,8 @@ func _draw() -> void:
 			continue
 		drawn.append(r["id"])
 		var known: bool = r["visited"] or r["cells"].any(_next_to_visited)
+		if r["type"] == "secret" and not r.get("found", false):
+			known = false                            # tajná místnost: až po odhalení
 		if not known:
 			continue
 		var origin: Vector2i = r["origin"]
@@ -60,9 +62,10 @@ const ICONS := {
 	"boss": ["rrrrr", "rkrkr", ".rrr."],          # lebka
 	"treasure": ["yyyyy", "ykkky", "yyyyy"],      # truhla
 	"shop": [".ggg.", "ggkgg", ".ggg."],          # šroub
+	"secret": ["v.v.v", ".vvv.", "v.v.v"],        # jiskřička
 }
 const ICON_COLORS := {"r": Color(0.95, 0.2, 0.25), "y": Color(1.0, 0.8, 0.2),
-	"g": Color(0.35, 0.9, 0.45), "k": Color(0.05, 0.05, 0.08)}
+	"g": Color(0.35, 0.9, 0.45), "k": Color(0.05, 0.05, 0.08), "v": Color(0.7, 0.5, 1.0)}
 
 
 func _draw_icon(type: String, center: Vector2) -> void:

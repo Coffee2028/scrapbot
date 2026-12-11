@@ -1417,6 +1417,47 @@ def _fire(f):
 
 sheet('fire_floor', [_fire(0), _fire(1)])
 
+# ---------- verze 0.9: tajné místnosti a tajné předměty ----------
+# prasklina přes zeď (kreslí se navrch zdi tajných dveří)
+_cr = Image.new('RGBA', (16, 16), PAL['.'])
+_d = ImageDraw.Draw(_cr)
+_d.line([(8, 0), (7, 4), (9, 7), (6, 10), (8, 15)], fill=(10, 8, 12, 255))
+_d.line([(9, 7), (13, 9)], fill=(10, 8, 12, 255)); _d.line([(7, 4), (3, 3)], fill=(10, 8, 12, 255))
+_d.point([(10, 3), (4, 12), (12, 13)], fill=(10, 8, 12, 200))
+_d.point([(9, 1), (8, 5), (10, 8), (7, 11)], fill=(255, 255, 255, 70))
+_cr.save(OUT / 'wall_crack.png')
+GOLD = (255, 214, 64, 255)
+GOLD_D = (170, 120, 20, 255)
+# Záložní jádro (jednou zachrání): tyrkysové srdce v ocelovém rámu
+item_icon('item_core', lambda d: (
+    d.rectangle([2, 2, 13, 13], fill=PAL['g'], outline=PAL['k']),
+    d.polygon([(8, 12), (4, 8), (4, 5), (6, 4), (8, 6), (10, 4), (12, 5), (12, 8)], fill=PAL['t'], outline=PAL['T']),
+    d.point([(6, 6)], fill=PAL['w']), d.point([(2, 2), (13, 2), (2, 13), (13, 13)], fill=PAL['h'])))
+# Dvojitá nálož (EMP bouchne dvakrát): dvě fialové nálože
+item_icon('item_twin', lambda d: (
+    d.ellipse([1, 4, 8, 11], fill=PAL['P'], outline=PAL['k']), d.ellipse([7, 4, 14, 11], fill=PAL['p'], outline=PAL['k']),
+    d.point([(4, 7), (10, 7)], fill=PAL['w']), d.line([(4, 1), (4, 3)], fill=PAL['y']), d.line([(11, 1), (11, 3)], fill=PAL['y'])))
+# Pomocný dron: malý tyrkysový dron s vrtulkou
+item_icon('item_buddy', lambda d: (
+    d.line([(3, 3), (12, 3)], fill=PAL['h']), d.line([(7, 3), (7, 5)], fill=PAL['G']),
+    d.ellipse([3, 5, 12, 13], fill=PAL['T'], outline=PAL['k']), d.ellipse([6, 7, 9, 10], fill=PAL['t']),
+    d.point([(7, 8)], fill=PAL['w'])))
+# Přetaktování: čip s červenými šipkami nahoru
+item_icon('item_overclock', lambda d: (
+    d.rectangle([3, 3, 12, 12], fill=PAL['E'], outline=PAL['k']),
+    [d.line([(x, 1), (x, 2)], fill=PAL['h']) for x in (5, 8, 11)], [d.line([(x, 13), (x, 14)], fill=PAL['h']) for x in (5, 8, 11)],
+    d.polygon([(8, 4), (11, 8), (9, 8), (9, 11), (7, 11), (7, 8), (5, 8)], fill=PAL['r'], outline=PAL['k'])))
+# Zlatý šroub (šrouby mají dvojnásobnou cenu)
+item_icon('item_golden', lambda d: (
+    d.ellipse([3, 1, 12, 7], fill=GOLD, outline=PAL['k']), d.line([(5, 4), (10, 4)], fill=GOLD_D),
+    d.rectangle([6, 7, 9, 14], fill=GOLD, outline=PAL['k']),
+    [d.line([(6, y), (9, y - 1)], fill=GOLD_D) for y in (9, 11, 13)], d.point([(5, 2)], fill=PAL['w'])))
+# pomocný dron v letu (8 × 8)
+_b = Image.new('RGBA', (8, 8), PAL['.'])
+_d = ImageDraw.Draw(_b)
+_d.line([(1, 0), (6, 0)], fill=PAL['h']); _d.ellipse([1, 2, 6, 7], fill=PAL['T'], outline=PAL['k']); _d.point([(3, 4), (4, 4)], fill=PAL['t'])
+_b.save(OUT / 'buddy.png')
+
 # ikona hry: robot, 4x zvětšený, na tmavém pozadí
 robot = Image.open(OUT / 'player.png')
 icon = Image.new('RGBA', (64, 64), (16, 18, 26, 255))

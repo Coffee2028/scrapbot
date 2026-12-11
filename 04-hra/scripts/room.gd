@@ -24,6 +24,7 @@ const T_DOOR_CLOSED := preload("res://assets/sprites/door_closed.png")
 const T_BOSS_OPEN := preload("res://assets/sprites/door_boss_open.png")
 const T_BOSS_CLOSED := preload("res://assets/sprites/door_boss_closed.png")
 const T_BOSS_FRAME := preload("res://assets/sprites/door_boss_frame.png")
+const T_CRACK := preload("res://assets/sprites/wall_crack.png")   # tajné dveře: prasklina přes zeď
 const T_HATCH := preload("res://assets/sprites/hatch.png")
 const T_PIT := preload("res://assets/sprites/pit.png")
 const PIT_LAYER := 64          # fyzikální vrstva 7: jámy (zastaví robota a pozemní nepřátele, ne střely)
@@ -66,6 +67,7 @@ var boss: Node2D
 var doors_open := true
 var _door_sprites := {}
 var _door_blockers := {}
+var _cracks := {}                # tajné dveře, které ještě nikdo neodhalil → sprite praskliny
 var _alive := 0
 var grid := {}                 # vnitřní zdi a jámy: dlaždice → "#" nebo "o" (z floor_gen.gd)
 var reach := {}                # dlaždice, kam se dá dojít pěšky (ostrůvky za jámou sem nepatří)
@@ -294,6 +296,15 @@ func _build_door(index: int, pos: Vector2) -> void:
 	s.z_index = -5
 	add_child(s)
 	_door_sprites[index] = s
+	if _hidden(door):                     # tajné dveře: zatím vypadají jako prasklá zeď
+		s.texture = theme["wall"]
+		s.rotation = 0.0
+		var crack := Sprite2D.new()
+		crack.texture = T_CRACK
+		crack.position = pos
+		crack.z_index = -4
+		add_child(crack)
+		_cracks[index] = crack
 	if door["boss"]:
 		_build_boss_frame(dir, pos)
 	# zábrana, která drží dveře zavřené, dokud jsou v místnosti nepřátelé
@@ -318,7 +329,7 @@ func _build_door(index: int, pos: Vector2) -> void:
 	trigger.position = pos + Vector2(dir) * 3.0
 	trigger.add_child(tshape)
 	trigger.body_entered.connect(func(body):
-		if body == player and doors_open:
+		if body == player and doors_open and not _hidden(door):
 			door_entered.emit(door))
 	add_child(trigger)
 
@@ -329,6 +340,8 @@ func door_offset(body_pos: Vector2, move: Vector2) -> Vector2:
 	if not doors_open:
 		return Vector2.ZERO
 	for i in _door_sprites:
+		if _hidden(data["doors"][i]):
+			continue
 		var d := Vector2(data["doors"][i]["dir"])
 		if move.dot(d) < 0.3:                      # robot nejde směrem k těmto dveřím
 			continue
@@ -343,6 +356,9 @@ func door_offset(body_pos: Vector2, move: Vector2) -> Vector2:
 func _set_doors(open: bool, with_sound: bool) -> void:
 	doors_open = open
 	for i in _door_sprites:
+		if _hidden(data["doors"][i]):         # neodhalené tajné dveře zůstanou zdí
+			_door_blockers[i].set_deferred("disabled", false)
+			continue
 		if data["doors"][i]["boss"]:          # dveře k bossovi: červené pruhy a lebka
 			_door_sprites[i].texture = T_BOSS_OPEN if open else T_BOSS_CLOSED
 		else:
@@ -350,6 +366,32 @@ func _set_doors(open: bool, with_sound: bool) -> void:
 		_door_blockers[i].set_deferred("disabled", open)
 	if with_sound:
 		Sfx.play("door")
+
+
+func _hidden(door: Dictionary) -> bool:
+	return door.get("secret", false) and not door.get("found", false)
+
+
+## EMP vybuchl: když je blízko prasklé zdi, tajné dveře se odhalí (a otevřou se,
+## když je místnost vyčištěná). Odhalená tajná místnost se ukáže i na minimapě.
+func reveal_secret(pos: Vector2, radius: float) -> void:
+	for i in _cracks.keys():
+		var door: Dictionary = data["doors"][i]
+		if _door_sprites[i].position.distance_to(pos) > radius + 12.0:
+			continue
+		door["found"] = true
+		_cracks[i].queue_free()
+		_cracks.erase(i)
+		_door_sprites[i].rotation = DOOR_ROTATION[door["dir"]]
+		_set_doors(doors_open, false)
+		Sfx.play("explode")
+		Sfx.play("door")
+		Fx.sparks(self, _door_sprites[i].position, "white", 20, 90.0)
+		shake(4.0)
+		if game:
+			game.rooms[door["cell"] + door["dir"]]["found"] = true
+			game.hud.update_map(game.rooms, game.current)
+			game.hud.show_banner(tr("Tajná místnost!"), 2.0)
 
 
 func _add_crate(pos: Vector2, steel := false) -> void:

@@ -160,6 +160,7 @@ static func generate(rng: RandomNumberGenerator, level := 1, owned: Array = []) 
 			if room.has("island_item"):
 				room["items"].append({"id": Items.pick(1, owned, rng)[0], "pos": room["island_item"], "price": 0})
 				room.erase("island_item")
+		_add_secret(rooms, list, rng, level, owned)
 		return {"rooms": rooms}
 	push_error("FloorGen: patro se nepodařilo vytvořit")
 	return {}
@@ -231,6 +232,55 @@ static func _grow(rooms: Dictionary, room: Dictionary, rng: RandomNumberGenerato
 		rooms[extra] = room
 		return true
 	return false
+
+
+## Tajná místnost: malá místnost přilepená k běžné místnosti, kde nikoho jiného nepotká.
+## Dveře do ní vypadají zevnitř jako prasklá zeď („secret“) – otevře je až EMP (room.gd).
+## Uvnitř je tajný předmět (Items.SECRET) a pár šroubů. Když není kam ji dát, patro ji nemá.
+static func _add_secret(rooms: Dictionary, list: Array[Dictionary], rng: RandomNumberGenerator,
+		level: int, owned: Array) -> void:
+	var spots := []
+	for room in list:
+		if room["type"] != "normal":
+			continue
+		var reach := reachable(room)
+		for c in room["cells"]:
+			for d in DIRS:
+				if not _fits(rooms, c + d, Vector2i.ONE, room):
+					continue
+				var entry: Vector2i = DOOR_ENTRY[d] + (c - room["origin"]) * CELL_TILES
+				var free := reach.has(entry)
+				for x in range(-1, 2):
+					for y in range(-1, 2):
+						var t := entry + Vector2i(x, y)
+						if room["grid"].has(t) or tile_to_pos(t) in room["crates"]:
+							free = false
+				if free:
+					spots.append([room, c, d])
+	if spots.is_empty():
+		return
+	var spot: Array = spots[rng.randi_range(0, spots.size() - 1)]
+	var parent: Dictionary = spot[0]
+	var cell: Vector2i = spot[1]
+	var dir: Vector2i = spot[2]
+	var secret := _new_room("secret", cell + dir, Vector2i.ONE)
+	_put(rooms, list, secret)
+	secret["level"] = level
+	secret["depth"] = parent["depth"] + 1
+	secret["links"] = [parent["id"]]
+	parent["links"].append(secret["id"])
+	secret["doors"] = [{"cell": cell + dir, "dir": -dir, "boss": false}]
+	parent["doors"].append({"cell": cell, "dir": dir, "boss": false, "secret": true})
+	# hned za tajnými dveřmi nesmí stát sud, ocelová bedna ani nástraha
+	var entry_pos := tile_to_pos(DOOR_ENTRY[dir] + (cell - parent["origin"]) * CELL_TILES)
+	for key in ["barrels", "steel"]:
+		parent[key] = parent[key].filter(func(p): return p.distance_to(entry_pos) > 24.0)
+	parent["hazards"] = parent["hazards"].filter(func(h): return h["pos"].distance_to(entry_pos) > 24.0)
+	var middle := Vector2i(8, 5)
+	secret["items"] = [{"id": Items.pick_secret(owned, rng), "pos": tile_to_pos(middle), "price": 0}]
+	for off in [Vector2i(-3, 2), Vector2i(3, 2), Vector2i(0, 3)]:
+		secret["pickups"].append({"kind": "screw", "pos": tile_to_pos(middle + off), "price": 0})
+	_add_decor(secret, rng)
 
 
 ## Ke každé místnosti zapíše čísla sousedních místností ("links").

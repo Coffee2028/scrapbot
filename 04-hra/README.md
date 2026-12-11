@@ -122,11 +122,12 @@ Hlavní menu i pauza mají tlačítko **Nastavení**. Ukládá se do `%APPDATA%\
   - **kyselina** (od 2. patra) – kdo v ní chvilku stojí, přijde o článek,
   - **zrychlovací plošina** – robot je 1,2 s o polovinu rychlejší (tyrkysová stopa).
   - Letící robot (raketové boty) podlahové nástrahy přeletí.
+- **Tajné místnosti:** skoro každé patro má jednu – malou místnost přilepenou k běžné místnosti. Zevnitř vypadají její dveře jako **prasklá zeď**; když u ní vybuchne EMP, zeď se rozpadne a objeví se dveře (a nápis „Tajná místnost!“). Dokud není odhalená, není ani na minimapě (pak má fialovou jiskřičku). Uvnitř je **tajný předmět** a 3 šrouby.
 - **Ostrůvky:** podlaha obehnaná jámou, kam se pěšky nedojde. Leží na ní šrouby a někdy článek baterie, EMP nebo (1 z 5) předmět zdarma. Dostane se k ní robot s raketovými botami – nebo šrouby přitáhne magnet.
 - **Hledání cesty:** pozemní nepřátelé (Tavenina, Sprejovka, Stříkač) a drony zdi a jámy obcházejí. Když nepříteli nic nestojí v cestě, jde rovnou; jinak najde nejkratší cestu po dlaždicích (`AStarGrid2D` v `room.gd` → `step_dir()`). Cesta se přepočítá asi 7× za sekundu. Rozbitá bedna cestu uvolní.
 - **Bedny:** robot je rozstřílí (dva obyčejné zásahy, po prvním praskne) nebo rozbije EMP nálož. Občas z nich vypadne šroub. Střely nepřátel se o bedny jen zastaví, takže slouží jako kryt.
 - **EMP nálož:** po chvíli vybuchne, zraní nepřátele v okolí a rozbije bedny v dosahu. Robot má vždy jednu **nabíjecí nálož** – po použití se 8 sekund nabíjí (fialový proužek pod ikonou v horní liště). Nálože sebrané ze země nebo koupené v obchodě jsou navíc a nenabíjejí se. Mezi dvěma náložemi je krátká pauza.
-- **28 předmětů** (vylepšení robota). Přednostně se nabízejí ty, které robot ještě nemá; v hlubokých patrech se můžou opakovat a jejich účinky se sčítají, ale stejný předmět se nabídne potřetí jen tehdy, když už není z čeho vybírat:
+- **33 předmětů** (vylepšení robota; z toho 5 tajných). Přednostně se nabízejí ty, které robot ještě nemá; v hlubokých patrech se můžou opakovat a jejich účinky se sčítají, ale stejný předmět se nabídne potřetí jen tehdy, když už není z čeho vybírat:
 
 | Předmět | Účinek |
 |---|---|
@@ -160,6 +161,12 @@ Hlavní menu i pauza mají tlačítko **Nastavení**. Ukládá se do `%APPDATA%\
 | Kyselý zásobník | 50 %: 3 s bere o 25 % víc poškození – zelený |
 | Kondenzátor (jen s paprskometem) | paprsek se nabíjí 2× rychleji |
 | Hranol (jen s paprskometem nebo laserem) | paprsek i laser se rozdělí na 3 (boční mají 60 %) |
+| **Tajné předměty** (jen v tajných místnostech, každý jednou) | |
+| Záložní jádro | když by byl robot zničen, jednou se místo toho obnoví se 2 články (2 s nezranitelný) |
+| Dvojitá nálož | každá EMP nálož bouchne podruhé o půl sekundy později na stejném místě |
+| Pomocný dron | malý dron létá kolem robota a každých 0,7 s sám vystřelí po nejbližším nepříteli (polovina poškození) |
+| Přetaktování | +25 % poškození, o 20 % rychlejší střelba, o 10 % rychlejší chůze |
+| Zlatý šroub | každý sebraný šroub má cenu dvou |
 | | Všechny zbraně používají i ostatní předměty: poškození, rychlost střelby, kritické zásahy, výbušné jádro a stavy. Rozbočovač přidá další paprsky / plamínky / pily. |
 
 - **Kde se berou předměty:**
@@ -290,7 +297,7 @@ Hra má čtyři stavy: **TITLE** (hlavní menu) → **PLAYING** (hraje se) ⇄ *
 │       ├── boss_furnace.gd  boss Pec
 │       └── boss_core.gd     boss Jádro
 ├── assets/
-│   ├── sprites/             93 obrázků v pixel artu (z toho 24 animací)
+│   ├── sprites/             100 obrázků v pixel artu (z toho 24 animací)
 │   └── sfx/                 20 zvukových efektů a 5 hudebních smyček (music_*.wav)
 └── screenshoty/             obrázky do tohoto README (Godot je ignoruje díky .gdignore)
 ```

@@ -104,7 +104,7 @@ func _try_collect(player) -> void:
 				_cooldown = 1.0
 				Fx.float_text(get_parent(), position, "Baterie je plná", Color(0.7, 0.9, 1))
 		"screw":
-			player.screws += 1
+			player.screws += 2 if player.golden else 1      # Zlatý šroub: dvojnásobek
 		"emp":
 			player.emps += 1
 	if not ok:

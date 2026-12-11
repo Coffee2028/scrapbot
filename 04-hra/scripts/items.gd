@@ -146,7 +146,34 @@ const ALL := {
 		"desc": "Paprsek a laser se rozdělí na 3",
 		"icon": preload("res://assets/sprites/item_prism.png"),
 	},
+# --- verze 0.9: tajné předměty (jen v tajných místnostech) ---
+	"core": {
+		"name": "Záložní jádro",
+		"desc": "Jednou tě zachrání před zničením",
+		"icon": preload("res://assets/sprites/item_core.png"),
+	},
+	"twin": {
+		"name": "Dvojitá nálož",
+		"desc": "Každá EMP nálož bouchne dvakrát",
+		"icon": preload("res://assets/sprites/item_twin.png"),
+	},
+	"buddy": {
+		"name": "Pomocný dron",
+		"desc": "Malý dron létá s tebou a střílí",
+		"icon": preload("res://assets/sprites/item_buddy.png"),
+	},
+	"overclock": {
+		"name": "Přetaktování",
+		"desc": "Víc poškození, rychlejší střelba i chůze",
+		"icon": preload("res://assets/sprites/item_overclock.png"),
+	},
+	"golden": {
+		"name": "Zlatý šroub",
+		"desc": "Každý sebraný šroub má cenu dvou",
+		"icon": preload("res://assets/sprites/item_golden.png"),
+	},
 }
+const SECRET := ["core", "twin", "buddy", "overclock", "golden"]   # jen v tajných místnostech
 # vzácné předměty: mezi nové se dostanou jen s touhle šancí
 const RARE := {"boots": 0.4, "beam": 0.5, "laser": 0.5, "saw": 0.5, "flame": 0.5}
 # druhý kus by nic nedělal – když ho robot má, nenabízí se
@@ -166,6 +193,8 @@ static func pick(count: int, owned: Array, rng: RandomNumberGenerator) -> Array:
 	var full := []           # předmět, který robot má už dvakrát – nabídne se až úplně nakonec
 	for id in ALL:
 		var have := owned.count(id)
+		if id in SECRET:
+			continue
 		if REQUIRES.has(id) and not REQUIRES[id].any(func(w): return w in owned):
 			continue
 		if id in UNIQUE and have > 0:
@@ -183,6 +212,14 @@ static func pick(count: int, owned: Array, rng: RandomNumberGenerator) -> Array:
 	for i in count:
 		out.append(order[i % order.size()])
 	return out
+
+
+## Tajný předmět, který robot ještě nemá (když má všechny, obyčejný předmět).
+static func pick_secret(owned: Array, rng: RandomNumberGenerator) -> String:
+	var left := SECRET.filter(func(id): return id not in owned)
+	if left.is_empty():
+		return pick(1, owned, rng)[0]
+	return left[rng.randi_range(0, left.size() - 1)]
 
 
 ## Zamíchání se semínkem patra (Array.shuffle() by semínko ignorovalo).

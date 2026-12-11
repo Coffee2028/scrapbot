@@ -83,6 +83,9 @@ Základní dlaždice má 16 × 16 px. Hra běží v rozlišení 384 × 216 px a 
 | `welder.png` | 32 × 16 (2 snímky) | Svářeč: hořák zhasnutý / s plamínkem |
 | `magnet_drone.png` | 32 × 16 (2 snímky) | Magnetický dron: pole vypnuté / zapnuté |
 | `fire_floor.png` | 32 × 16 (2 snímky) | hořící podlaha po Svářeči |
+| `wall_crack.png` | 16 × 16 | prasklina, která se kreslí přes zeď tajných dveří |
+| `item_core.png`, `item_twin.png`, `item_buddy.png`, `item_overclock.png`, `item_golden.png` | 16 × 16 | tajné předměty: Záložní jádro, Dvojitá nálož, Pomocný dron, Přetaktování, Zlatý šroub |
+| `buddy.png` | 8 × 8 | Pomocný dron v letu |
 | `boss_painter_anim.png`, `boss_furnace_anim.png`, `boss_core_anim.png` | 64 × 32 (2 snímky) | bossové Lakýrník, Pec a Jádro |
 | `bullet_paint.png`, `bullet_fire.png` | 6 × 6 | kapka barvy, žhavá kapka |
 | `paint_puddle.png` | 16 × 16 | kaluž barvy (zpomalí robota) |
