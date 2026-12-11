@@ -78,6 +78,11 @@ Základní dlaždice má 16 × 16 px. Hra běží v rozlišení 384 × 216 px a 
 | `sprayer_anim.png`, `bomber_anim.png` | 32 × 16 (2 snímky) | Stříkač a Sprejovka (Lakovna) |
 | `blob_anim.png`, `ladle_anim.png` | 32 × 16 (2 snímky) | Tavenina a Licí robot (Slévárna) |
 | `shield_anim.png`, `spark_anim.png` | 32 × 16 (2 snímky) | Štítový dron a Jiskra (Jádro) |
+| `endo.png` | 48 × 16 (3 snímky) | Endoskelet: 2× chůze a hromádka dílů |
+| `crab.png` | 32 × 16 (2 snímky) | Kladecí krab (nožičky) |
+| `welder.png` | 32 × 16 (2 snímky) | Svářeč: hořák zhasnutý / s plamínkem |
+| `magnet_drone.png` | 32 × 16 (2 snímky) | Magnetický dron: pole vypnuté / zapnuté |
+| `fire_floor.png` | 32 × 16 (2 snímky) | hořící podlaha po Svářeči |
 | `boss_painter_anim.png`, `boss_furnace_anim.png`, `boss_core_anim.png` | 64 × 32 (2 snímky) | bossové Lakýrník, Pec a Jádro |
 | `bullet_paint.png`, `bullet_fire.png` | 6 × 6 | kapka barvy, žhavá kapka |
 | `paint_puddle.png` | 16 × 16 | kaluž barvy (zpomalí robota) |

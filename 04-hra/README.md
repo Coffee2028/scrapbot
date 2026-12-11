@@ -79,15 +79,15 @@ Hlavní menu i pauza mají tlačítko **Nastavení**. Ukládá se do `%APPDATA%\
 
 | Patro | Vzhled a atmosféra | Nepřátelé | Boss |
 |---|---|---|---|
-| Sklad | šedý beton, olejové skvrny, palety, prach | Dron, Vozík, Věžička | Kladivo |
-| Lakovna | zelenošedé zdi, cákance a kaluže barvy, barevná mlha | Stříkač, Sprejovka (+ Dron, Věžička) | Lakýrník |
-| Slévárna | rezavé železo, žhavé praskliny, jiskry z pecí | Tavenina, Licí robot (+ Vozík, Stříkač) | Pec |
-| Jádro | tmavě modrá, plošné spoje, kabely, světélka dat | Štítový dron, Jiskra (+ Tavenina, Licí robot, Sprejovka) | Jádro |
+| Sklad | šedý beton, olejové skvrny, palety, prach | Dron, Vozík, Věžička, Endoskelet | Kladivo |
+| Lakovna | zelenošedé zdi, cákance a kaluže barvy, barevná mlha | Stříkač, Sprejovka (+ Dron, Věžička), Kladecí krab | Lakýrník |
+| Slévárna | rezavé železo, žhavé praskliny, jiskry z pecí | Tavenina, Licí robot (+ Vozík, Stříkač), Svářeč | Pec |
+| Jádro | tmavě modrá, plošné spoje, kabely, světélka dat | Štítový dron, Jiskra (+ Tavenina, Licí robot, Sprejovka), Magnetický dron, Endoskelet | Jádro |
 
   Od 5. patra (druhé kolo) se v každém patře můžou objevit všichni nepřátelé.
 - **Čím hlouběji, tím těžší:** nepřátelé i boss mají v každém dalším patře o 30 % víc životů a jsou o 8 % rychlejší (nejvýš o 60 %), každé druhé patro je v místnosti o nepřítele víc. Od 3. patra přibývají **elitní nepřátelé** (zlatý nádech, dvojnásobek životů, vždy nechají šroub navíc) – na 3. patře 6 %, každé další o 6 % víc, nejvýš 40 %. V druhém kole pater jsou bossové **MK.II** (rychlejší útoky a víc střel naráz), ve třetím MK.III atd. Robot si mezi patry nechává životy, šrouby i předměty. Pokus končí až zničením robota.
 - **Zavřené dveře** – dokud robot nezničí všechny nepřátele v místnosti, nedostane se ven. Dveře do místnosti s bossem jsou rezavé s lebkou a mají kolem sebe pulzující výstražný rám (červeno-černé pruhy a lampy), aby hráč z dálky věděl, co ho čeká. U otevřených dveří robota jemně navede do středu průchodu, aby se nezasekl o roh zdi.
-- **9 druhů nepřátel a 4 bossové** (životy rostou o 30 % za patro):
+- **13 druhů nepřátel a 4 bossové** (životy rostou o 30 % za patro):
 
 | Nepřítel | Patro | Životy | Chování |
 |---|---|---|---|
@@ -100,6 +100,10 @@ Hlavní menu i pauza mají tlačítko **Nastavení**. Ukládá se do `%APPDATA%\
 | Licí robot | Slévárna | 6 | hází pánev roztaveného kovu na místo, kde robot stojí (kroužek ukáže dopad), po dopadu se rozletí kruh žhavých kapek |
 | Štítový dron | Jádro | 5 | krouží kolem robota a pomalu na něj otáčí štít; zepředu ho střely netrefí, je potřeba ho obejít. Štít po 10 zásazích praskne a za 4 s se obnoví (EMP a výbuchy projdou vždy) |
 | Jiskra | Jádro | 2,5 | vystřelí trojici střel a teleportuje se kousek od robota (nové místo bliká); když je pryč, nejde trefit |
+| Endoskelet | Sklad, Jádro | 4 | holá kostra, jde k robotovi. Po „zničení“ se rozpadne na hromádku dílů (nebolí) a za 3 s znovu vstane s polovinou životů – jednou. Hromádku jde dorazit (2 životy), než vstane |
+| Kladecí krab | Lakovna | 3 | cupitá bokem a pokládá miny (nejvýš 3). Mina 2 s bliká, na konci ukáže dosah a bouchne (zraní robota, odpálí sudy) |
+| Svářeč | Slévárna | 5 | přijde blízko, 0,7 s nabíjí hořák a máchne obloukem jisker; kde oblouk skončí, 3 s hoří podlaha |
+| Magnetický dron | Jádro | 3 | pole 2 s zapnuté (kruh): přitahuje a chytá střely robota; 2 s vypnuté: dá se trefit. Při vypnutí vrátí chycené střely (nejvýš 3). Paprsky, laser, pila a EMP na něj platí vždy |
 | **Kladivo** (boss) | Sklad | 45 | vysokozdvižný vozík: najíždí na robota, po nárazu do zdi rozhází kruh střel, mezi nájezdy střílí vějíře |
 | **Lakýrník** (boss) | Lakovna | 55 | přejede pistolí obloukem kapek, hází plechovky barvy (kaluže), prudce se přesune a nechá za sebou pruh barvy |
 | **Pec** (boss) | Slévárna | 65 | ohnivé kruhy s mezerou (mezerou se dá proběhnout), hází pánve s kovem, vyplivne malé Taveniny |
@@ -286,7 +290,7 @@ Hra má čtyři stavy: **TITLE** (hlavní menu) → **PLAYING** (hraje se) ⇄ *
 │       ├── boss_furnace.gd  boss Pec
 │       └── boss_core.gd     boss Jádro
 ├── assets/
-│   ├── sprites/             88 obrázků v pixel artu (z toho 19 animací)
+│   ├── sprites/             93 obrázků v pixel artu (z toho 24 animací)
 │   └── sfx/                 20 zvukových efektů a 5 hudebních smyček (music_*.wav)
 └── screenshoty/             obrázky do tohoto README (Godot je ignoruje díky .gdignore)
 ```

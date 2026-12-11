@@ -38,6 +38,11 @@ const ENEMIES := {
 	"ladle": preload("res://scripts/enemies/ladle.gd"),
 	"shield": preload("res://scripts/enemies/shield_drone.gd"),
 	"spark": preload("res://scripts/enemies/spark.gd"),
+	# --- verze 0.9 ---
+	"endo": preload("res://scripts/enemies/endo.gd"),
+	"crab": preload("res://scripts/enemies/crab.gd"),
+	"magnet": preload("res://scripts/enemies/magnet_drone.gd"),
+	"welder": preload("res://scripts/enemies/welder.gd"),
 }
 const PICKUP := preload("res://scripts/pickup.gd")
 const PEDESTAL := preload("res://scripts/item_pedestal.gd")

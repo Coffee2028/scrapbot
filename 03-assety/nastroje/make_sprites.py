@@ -1327,6 +1327,96 @@ _d.ellipse([0, 0, 7, 7], fill=(255, 150, 60, 200))
 _d.ellipse([2, 2, 5, 5], fill=(255, 240, 170, 255))
 _fl.save(OUT / 'flame.png')
 
+# ---------- verze 0.9: noví nepřátelé ----------
+def _frame(paint, size=(16, 16)):
+    img = Image.new('RGBA', size, PAL['.'])
+    paint(ImageDraw.Draw(img))
+    return img
+
+
+# Endoskelet: holá kovová kostra s červenýma očima (2 snímky chůze + hromádka dílů)
+def _endo(step):
+    def paint(d):
+        d.rectangle([5, 1, 10, 5], fill=PAL['h'], outline=PAL['k'])          # lebka
+        d.point([(6, 3), (9, 3)], fill=PAL['r'])
+        d.line([(7, 5), (7, 6)], fill=PAL['k']); d.line([(8, 5), (8, 6)], fill=PAL['k'])  # zuby
+        d.line([(8, 6), (8, 11)], fill=PAL['G'])                                # páteř
+        for y in (7, 9):
+            d.line([(5, y), (11, y)], fill=PAL['h'])                             # žebra
+        d.line([(4, 7), (3, 10 + step)], fill=PAL['G']); d.line([(12, 7), (13, 10 - step)], fill=PAL['G'])  # ruce
+        d.line([(6, 11), (10, 11)], fill=PAL['G'])                              # pánev
+        d.line([(6, 12), (5 - step, 15)], fill=PAL['h']); d.line([(10, 12), (11 + step, 15)], fill=PAL['h'])  # nohy
+    return _frame(paint)
+
+
+def _pile(d):
+    d.rectangle([5, 10, 10, 14], fill=PAL['h'], outline=PAL['k'])               # lebka na zemi
+    d.point([(6, 12)], fill=(120, 30, 34, 255)); d.point([(9, 12)], fill=(120, 30, 34, 255))
+    d.line([(1, 15), (6, 13)], fill=PAL['G']); d.line([(10, 15), (15, 12)], fill=PAL['G'])
+    d.line([(2, 12), (4, 14)], fill=PAL['h']); d.line([(11, 14), (14, 15)], fill=PAL['h'])
+
+
+sheet('endo', [_endo(0), _endo(1), _frame(_pile)])
+
+
+# Kladecí krab: plochý krunýř, klepeta, nožičky (2 snímky), červená lampa
+def _crab(step):
+    def paint(d):
+        d.ellipse([3, 5, 12, 12], fill=PAL['O'], outline=PAL['k'])
+        d.line([(5, 7), (10, 7)], fill=PAL['o'])
+        d.point([(7, 9), (8, 9)], fill=PAL['r'])
+        d.rectangle([0, 4, 2, 7], fill=PAL['o'], outline=PAL['k']); d.rectangle([13, 4, 15, 7], fill=PAL['o'], outline=PAL['k'])
+        for x in (4, 7, 10):
+            d.line([(x, 12), (x - 1 + 2 * step, 15)], fill=PAL['k'])
+    return _frame(paint)
+
+
+sheet('crab', [_crab(0), _crab(1)])
+
+
+# Magnetický dron: podkova magnetu, kolem pulzující fialové pole (2 snímky)
+def _magnet(f):
+    def paint(d):
+        if f:
+            d.ellipse([0, 0, 15, 15], outline=PAL['P'])
+        d.arc([3, 3, 12, 12], 0, 180, fill=PAL['k'], width=4)
+        d.arc([4, 4, 11, 11], 0, 180, fill=PAL['p'], width=2)
+        d.rectangle([3, 4, 5, 8], fill=PAL['r'], outline=PAL['k']); d.rectangle([10, 4, 12, 8], fill=PAL['h'], outline=PAL['k'])
+        d.point([(7, 6), (8, 6)], fill=PAL['t'])
+    return _frame(paint)
+
+
+sheet('magnet_drone', [_magnet(0), _magnet(1)])
+
+
+# Svářeč: robot s kuklou a hořákem (2 snímky: hořák zhasnutý / plamínek)
+def _welder(f):
+    def paint(d):
+        d.rectangle([4, 6, 11, 14], fill=PAL['g'], outline=PAL['k'])           # tělo
+        d.rectangle([4, 1, 11, 6], fill=PAL['O'], outline=PAL['k'])            # kukla
+        d.rectangle([5, 3, 10, 4], fill=PAL['k']); d.line([(6, 3), (9, 3)], fill=PAL['t'] if f else PAL['T'])
+        d.line([(11, 9), (14, 9)], fill=PAL['G'])                              # hořák
+        if f:
+            d.point([(15, 9)], fill=PAL['w']); d.point([(15, 8), (15, 10)], fill=PAL['y'])
+        d.line([(5, 15), (6, 15)], fill=PAL['k']); d.line([(9, 15), (10, 15)], fill=PAL['k'])
+    return _frame(paint)
+
+
+sheet('welder', [_welder(0), _welder(1)])
+
+
+# hořící podlaha po Svářeči (2 snímky)
+def _fire(f):
+    def paint(d):
+        d.ellipse([0, 4, 15, 15], fill=(90, 30, 10, 200))
+        for x, h in ((3, 5), (7, 8), (11, 6)) if f == 0 else ((4, 7), (8, 5), (12, 8)):
+            d.polygon([(x - 2, 13), (x, 13 - h), (x + 2, 13)], fill=PAL['o'])
+            d.polygon([(x - 1, 13), (x, 15 - h), (x + 1, 13)], fill=PAL['y'])
+    return _frame(paint)
+
+
+sheet('fire_floor', [_fire(0), _fire(1)])
+
 # ikona hry: robot, 4x zvětšený, na tmavém pozadí
 robot = Image.open(OUT / 'player.png')
 icon = Image.new('RGBA', (64, 64), (16, 18, 26, 255))

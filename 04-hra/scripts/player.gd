@@ -148,7 +148,7 @@ func _physics_process(delta: float) -> void:
 
 	# dotyk s nepřítelem bolí
 	for body in $Hurtbox.get_overlapping_bodies():
-		if body.is_in_group("enemies") and body.is_active():
+		if body.is_in_group("enemies") and body.is_active() and not body.harmless:
 			take_damage(1)
 			break
 

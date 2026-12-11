@@ -4,14 +4,17 @@ extends Area2D
 ##   oil    – olej: robot v něm jde pomaleji
 ##   acid   – kyselina: rozežírá robota (článek baterie za chvilku stání)
 ##   speed  – zrychlovací plošina: robot je na chvíli rychlejší
+##   fire   – hořící podlaha po Svářeči: pálí jako kyselina a za 3 s zhasne
 
 const TEXTURES := {
 	"spikes": preload("res://assets/sprites/spikes.png"),
 	"oil": preload("res://assets/sprites/oil.png"),
 	"acid": preload("res://assets/sprites/acid.png"),
 	"speed": preload("res://assets/sprites/speed_pad.png"),
+	"fire": preload("res://assets/sprites/fire_floor.png"),
 }
-const FRAMES := {"spikes": 3, "oil": 1, "acid": 2, "speed": 2}
+const FRAMES := {"spikes": 3, "oil": 1, "acid": 2, "speed": 2, "fire": 2}
+const FIRE_LIFE := 3.0         # hořící podlaha po Svářeči za chvíli zhasne
 const SPIKE_CYCLE := 2.6       # hroty: 1,4 s dole, 0,6 s blikají, 0,6 s nahoře
 
 var kind := "spikes"
@@ -24,7 +27,7 @@ var _hurt := []                # koho už tyhle hroty v jednom vysunutí zranily
 func setup(data: Dictionary) -> Node2D:
 	kind = data["kind"]
 	position = data["pos"]
-	_t = randf() * SPIKE_CYCLE           # ať hroty v místnosti nevyskakují všechny naráz
+	_t = randf() * SPIKE_CYCLE if kind == "spikes" else 0.0   # ať hroty nevyskakují všechny naráz
 	return self
 
 
@@ -69,8 +72,13 @@ func _physics_process(delta: float) -> void:
 		"oil":
 			if player:
 				player.slow = 0.15
-		"acid":
-			sprite.frame = int(_t * 3.0) % 2
+		"acid", "fire":
+			sprite.frame = int(_t * (8.0 if kind == "fire" else 3.0)) % 2
+			if kind == "fire":
+				modulate.a = clampf((FIRE_LIFE - _t) * 2.0, 0.0, 1.0)
+				if _t >= FIRE_LIFE:
+					queue_free()
+					return
 			if player:
 				_in_acid += delta
 				if _in_acid >= 0.35:              # chvilku to vydrží, pak to žere

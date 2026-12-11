@@ -21,6 +21,7 @@ var anim_fps := 0.0        # snímků za sekundu (0 = snímek si nepřítel vol�
 var elite := false         # elitní nepřítel: dvakrát víc životů, větší a se zlatým nádechem
 var count_kill := true     # false = zničil se sám (Sprejovka), nepočítá se hráči do statistik
 var flying := false        # létající nepřítel přeletí jámy (zdi a bedny ne)
+var harmless := false      # dotyk nebolí (třeba rozpadlý Endoskelet)
 # stavy z předmětů robota (verze 0.8)
 var burn := 0.0            # hoří: kolik sekund ještě (každou půl sekundu ubere životy)
 var burn_power := 0.0      # kolik ubere jedno zahoření
