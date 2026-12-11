@@ -126,6 +126,8 @@ func _on_body_entered(body: Node) -> void:
 		body.hit(damage, velocity.normalized())
 	elif not from_player and body.has_method("take_damage"):
 		body.take_damage(1)
+	elif not from_player and body.is_in_group("barrels"):    # sud odpálí i nepřítel
+		body.hit(damage, velocity.normalized())
 	pop()
 
 

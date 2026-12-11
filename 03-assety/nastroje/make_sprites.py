@@ -1164,6 +1164,76 @@ item_icon('item_boots', lambda d: (
     d.rectangle([5, 12, 8, 13], fill=PAL['g'], outline=PAL['k']),
     d.polygon([(5, 14), (8, 14), (7, 15), (6, 15)], fill=PAL['f']), d.point([(6, 14), (7, 14)], fill=PAL['y'])))
 
+# ---------- verze 0.7: nástrahy v místnostech ----------
+def _img(paint, size=(16, 16)):
+    img = Image.new('RGBA', size, PAL['.'])
+    paint(ImageDraw.Draw(img))
+    return img
+
+
+# výbušný sud: červený, se žlutým pruhem a výstražným trojúhelníkem
+_img(lambda d: (
+    d.rectangle([3, 1, 12, 15], fill=PAL['r'], outline=PAL['k']),
+    d.line([(4, 2), (4, 14)], fill=(250, 110, 110, 255)), d.line([(11, 2), (11, 14)], fill=(150, 26, 34, 255)),
+    d.rectangle([3, 4, 12, 4], fill=PAL['k']), d.rectangle([3, 12, 12, 12], fill=PAL['k']),
+    d.polygon([(7, 6), (10, 10), (5, 10)], fill=PAL['y'], outline=PAL['k']), d.point([(7, 8)], fill=PAL['k']),
+)).save(OUT / 'barrel.png')
+# ocelová bedna: jen EMP ji otevře (nýty, žluto-černý pruh, zámek)
+_img(lambda d: (
+    d.rectangle([1, 1, 14, 14], fill=PAL['G'], outline=PAL['k']),
+    d.rectangle([2, 2, 13, 3], fill=PAL['h']), d.rectangle([2, 12, 13, 13], fill=PAL['g']),
+    [d.line([(x, 6), (x + 2, 9)], fill=PAL['y'] if (x // 3) % 2 == 0 else PAL['k'], width=2) for x in range(2, 13, 3)],
+    d.rectangle([6, 9, 9, 12], fill=PAL['p'], outline=PAL['k']), d.point([(7, 10)], fill=PAL['w']),
+    d.point([(3, 4), (12, 4), (3, 11), (12, 11)], fill=PAL['w']),
+)).save(OUT / 'crate_steel.png')
+
+
+def _spike(state):
+    def paint(d):
+        d.rectangle([1, 1, 14, 14], fill=(40, 42, 50, 255), outline=PAL['k'])
+        for x, y in ((4, 4), (10, 4), (7, 8), (4, 11), (10, 11)):
+            if state == 0:
+                d.point([(x, y)], fill=PAL['k'])
+            elif state == 1:
+                d.rectangle([x - 1, y - 1, x, y], fill=PAL['r'])          # bliká: hroty se chystají
+            else:
+                d.polygon([(x - 2, y + 1), (x, y - 4), (x + 1, y + 1)], fill=PAL['h'], outline=PAL['k'])
+    return _img(paint)
+
+
+sheet('spikes', [_spike(0), _spike(1), _spike(2)])
+# olejová skvrna: tmavá, lesklá (zpomalí robota)
+_img(lambda d: (
+    d.ellipse([0, 2, 15, 14], fill=(18, 14, 12, 235)), d.ellipse([9, 0, 15, 6], fill=(18, 14, 12, 235)),
+    d.arc([3, 4, 11, 10], 200, 290, fill=(120, 110, 140, 255)), d.point([(10, 3)], fill=(150, 140, 170, 255)),
+)).save(OUT / 'oil.png')
+
+
+# jezírko kyseliny: zelené, s bublinkami (2 snímky)
+def _acid(f):
+    def paint(d):
+        d.ellipse([0, 1, 15, 15], fill=PAL['L'], outline=(40, 70, 16, 255))
+        d.ellipse([2, 3, 13, 13], fill=PAL['l'])
+        for x, y in (((5, 6), (10, 9)) if f == 0 else ((8, 5), (5, 10), (11, 7))):
+            d.ellipse([x - 1, y - 1, x + 1, y + 1], outline=(230, 255, 150, 255))
+    return _img(paint)
+
+
+sheet('acid', [_acid(0), _acid(1)])
+
+
+# zrychlovací plošina: tmavá deska, žlutý blesk, tyrkysové šipky (2 snímky: svítí / nesvítí)
+def _pad(f):
+    def paint(d):
+        d.rectangle([1, 1, 14, 14], fill=(30, 34, 44, 255), outline=PAL['T'] if f == 0 else PAL['t'])
+        d.polygon([(9, 2), (4, 9), (8, 9), (6, 14), (12, 6), (8, 6)], fill=PAL['y'] if f else (190, 150, 40, 255), outline=PAL['k'])
+        for y in (3, 12):
+            d.point([(2, y), (13, y)], fill=PAL['t'])
+    return _img(paint)
+
+
+sheet('speed_pad', [_pad(0), _pad(1)])
+
 # ikona hry: robot, 4x zvětšený, na tmavém pozadí
 robot = Image.open(OUT / 'player.png')
 icon = Image.new('RGBA', (64, 64), (16, 18, 26, 255))

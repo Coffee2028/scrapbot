@@ -42,6 +42,12 @@ Základní dlaždice má 16 × 16 px. Hra běží v rozlišení 384 × 216 px a 
 | `bullet_player.png`, `bullet_enemy.png` | 6 × 6 | střely robota a nepřátel |
 | `floor.png`, `wall.png`, `crate.png` | 16 × 16 | podlaha, zeď, bedna |
 | `crate_cracked.png` | 16 × 16 | naštípnutá bedna (po prvním zásahu) |
+| `crate_steel.png` | 16 × 16 | ocelová bedna se zámkem – otevře ji jen EMP |
+| `barrel.png` | 16 × 16 | výbušný sud (červený, výstražný trojúhelník) |
+| `spikes.png` | 48 × 16 (3 obrázky) | hroty v podlaze: schované, blikají, vysunuté |
+| `oil.png` | 16 × 16 | olejová skvrna (zpomalí) |
+| `acid.png` | 32 × 16 (2 obrázky) | jezírko kyseliny s bublinkami |
+| `speed_pad.png` | 32 × 16 (2 obrázky) | zrychlovací plošina s bleskem |
 | `door_open.png`, `door_closed.png` | 16 × 16 | dveře (kreslené pro horní stěnu, hra je otáčí) |
 | `door_boss_open.png`, `door_boss_closed.png` | 16 × 16 | dveře do místnosti s bossem (rez, lebka, červené pruhy) |
 | `door_boss_frame.png` | 48 × 16 | rám kolem dveří k bossovi: dva sloupy s červeno-černými pruhy a lampou, uprostřed průhledná díra pro dveře |

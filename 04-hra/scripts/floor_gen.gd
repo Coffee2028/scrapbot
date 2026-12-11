@@ -317,6 +317,8 @@ static func _fill_normal(room: Dictionary, rng: RandomNumberGenerator) -> void:
 			if not near_door:
 				free.append(t)
 
+	_add_hazards(room, free, rng)
+
 	var extra := int((room["level"] - 1) / 2.0)   # každé druhé patro o nepřítele víc (nejvýš 8)
 	var count := clampi(1 + room["depth"] + rng.randi_range(0, 1) + extra, 2, mini(5 + extra, 8))
 	count = roundi(count * (1.0 + 0.5 * (room["cells"].size() - 1)))   # velká místnost = víc nepřátel
@@ -357,6 +359,47 @@ static func _island_loot(room: Dictionary, reach: Dictionary, rng: RandomNumberG
 		var t: Vector2i = island[rng.randi_range(0, island.size() - 1)]
 		if t != middle:
 			room["pickups"].append({"kind": "screw", "pos": tile_to_pos(t) + Vector2(rng.randf_range(-3, 3), rng.randf_range(-3, 3)), "price": 0})
+
+
+## Nástrahy: sudy, ocelové bedny (jen EMP) a věci na podlaze (hroty, olej, kyselina,
+## zrychlovací plošina). Na každé políčko místnosti 0–2, v hlubších patrech víc.
+## Berou si místa ze seznamu `free`, takže na nich pak nestojí nepřítel.
+const HAZARD_WEIGHTS := {"barrel": 25, "steel": 15, "spikes": 20, "oil": 15, "acid": 10, "speed": 15}
+
+
+static func _add_hazards(room: Dictionary, free: Array[Vector2i], rng: RandomNumberGenerator) -> void:
+	room["steel"] = []
+	room["barrels"] = []
+	room["hazards"] = []
+	var count := 0
+	for c in room["cells"]:
+		count += rng.randi_range(0, 2) + (1 if room["level"] >= 3 and rng.randf() < 0.5 else 0)
+	for i in count:
+		if free.size() < 6:
+			return
+		var t: Vector2i = free.pop_at(rng.randi_range(0, free.size() - 1))
+		var kind := _weighted(HAZARD_WEIGHTS, rng)
+		if kind == "acid" and room["level"] < 2:       # kyselina až od 2. patra
+			kind = "oil"
+		match kind:
+			"barrel":
+				room["barrels"].append(tile_to_pos(t))
+			"steel":
+				room["steel"].append(tile_to_pos(t))
+			_:
+				room["hazards"].append({"kind": kind, "pos": tile_to_pos(t)})
+
+
+static func _weighted(weights: Dictionary, rng: RandomNumberGenerator) -> String:
+	var total := 0
+	for k in weights:
+		total += weights[k]
+	var roll := rng.randi_range(1, total)
+	for k in weights:
+		roll -= weights[k]
+		if roll <= 0:
+			return k
+	return weights.keys()[0]
 
 
 ## Rozložení je v pořádku, když jsou všechny dveře propojené po zemi a hned u dveří

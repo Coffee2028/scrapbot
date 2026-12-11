@@ -46,6 +46,9 @@ func _explode() -> void:
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e.global_position.distance_to(global_position) <= radius + 8.0:
 			e.hit(DAMAGE, global_position.direction_to(e.global_position), true)   # EMP projde i štítem
+	for barrel in get_tree().get_nodes_in_group("barrels"):       # EMP odpálí i sudy
+		if barrel.position.distance_to(position) <= radius:
+			barrel.hit.call_deferred(99.0)
 	for crate in get_tree().get_nodes_in_group("crates"):
 		if crate.global_position.distance_to(global_position) <= radius:
 			if room and room.has_method("break_crate"):

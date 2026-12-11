@@ -110,6 +110,14 @@ Hlavní menu i pauza mají tlačítko **Nastavení**. Ukládá se do `%APPDATA%\
 - **Animace:** robot střídá nohy při chůzi a občas mrkne, dronu se točí vrtule, vozíku jedou pásy, věžičce se před výstřelem rozžhaví jádro a bossovi se točí kola. Snímky jsou vedle sebe v jednom obrázku (`*_anim.png`) a Godot je rozdělí přes `hframes`.
 - **Věci na zemi:** článek baterie (+1 život), šroub (peníze), EMP nálož (nálož navíc).
 - **Zdi a jámy uvnitř místností:** běžná místnost dostane jedno ze 14 rozložení (`LAYOUTS` ve `floor_gen.gd`): sloupy, zídky, příkopy s mostem, jáma uprostřed, ostrůvek obehnaný jámou … Velká místnost má rozložení pro každé své políčko. **Zeď** zastaví robota, nepřátele i střely (dá se za ní schovat). **Jáma** zastaví robota a pozemní nepřátele, ale střely a létající nepřátelé ji přeletí. Rozložení, které by zatarasilo dveře, se zahodí: všechny dveře musí být propojené po zemi a hned za dveřmi musí být volno. Nepřátelé se objeví jen tam, kam se dá dojít.
+- **Nástrahy** (0–2 na každé políčko místnosti, v hlubších patrech víc; nikdy u dveří ani v cestě):
+  - **výbušný sud** – po 3 zásazích (od robota, nepřítele i EMP) vybuchne: zraní nepřátele i robota kolem, rozbije bedny a odpálí další sudy,
+  - **ocelová bedna** – střely se od ní odrazí, otevře ji jen EMP; uvnitř 2 šrouby a baterie / EMP, vzácně předmět,
+  - **hroty** – chvíli jsou schované, pak bliknou červeně a vyskočí; bolí robota i pozemní nepřátele,
+  - **olej** – robot v něm jde pomaleji,
+  - **kyselina** (od 2. patra) – kdo v ní chvilku stojí, přijde o článek,
+  - **zrychlovací plošina** – robot je 1,2 s o polovinu rychlejší (tyrkysová stopa).
+  - Letící robot (raketové boty) podlahové nástrahy přeletí.
 - **Ostrůvky:** podlaha obehnaná jámou, kam se pěšky nedojde. Leží na ní šrouby a někdy článek baterie, EMP nebo (1 z 5) předmět zdarma. Dostane se k ní robot s raketovými botami – nebo šrouby přitáhne magnet.
 - **Hledání cesty:** pozemní nepřátelé (Tavenina, Sprejovka, Stříkač) a drony zdi a jámy obcházejí. Když nepříteli nic nestojí v cestě, jde rovnou; jinak najde nejkratší cestu po dlaždicích (`AStarGrid2D` v `room.gd` → `step_dir()`). Cesta se přepočítá asi 7× za sekundu. Rozbitá bedna cestu uvolní.
 - **Bedny:** robot je rozstřílí (dva obyčejné zásahy, po prvním praskne) nebo rozbije EMP nálož. Občas z nich vypadne šroub. Střely nepřátel se o bedny jen zastaví, takže slouží jako kryt.
@@ -264,7 +272,7 @@ Hra má čtyři stavy: **TITLE** (hlavní menu) → **PLAYING** (hraje se) ⇄ *
 │       ├── boss_furnace.gd  boss Pec
 │       └── boss_core.gd     boss Jádro
 ├── assets/
-│   ├── sprites/             68 obrázků v pixel artu (z toho 14 animací)
+│   ├── sprites/             75 obrázků v pixel artu (z toho 17 animací)
 │   └── sfx/                 20 zvukových efektů a 5 hudebních smyček (music_*.wav)
 └── screenshoty/             obrázky do tohoto README (Godot je ignoruje díky .gdignore)
 ```

@@ -16,7 +16,8 @@ var fire_delay := 0.34       # sekundy mezi výstřely
 var damage := 1.0
 var shot_speed := 170.0
 var shot_life := 0.62        # jak daleko střely doletí
-var slow := 0.0              # robot stojí v mokré barvě (sekundy): jde pomaleji
+var slow := 0.0              # robot stojí v mokré barvě nebo oleji (sekundy): jde pomaleji
+var haste := 0.0             # zrychlovací plošina (sekundy): jde rychleji
 var homing := 0.0            # magnetická cívka
 var random_shots := false    # zaseknuté relé
 var multishot := 1           # rozbočovač: kolik střel vyletí najednou
@@ -108,7 +109,11 @@ func _physics_process(delta: float) -> void:
 		move = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 		aim = _aim_direction()
 	slow -= delta
-	velocity = velocity.move_toward(move * speed * (0.55 if slow > 0.0 else 1.0), 900.0 * delta)
+	haste -= delta
+	var pace := (0.55 if slow > 0.0 else 1.0) * (1.5 if haste > 0.0 else 1.0)
+	velocity = velocity.move_toward(move * speed * pace, (1400.0 if haste > 0.0 else 900.0) * delta)
+	if haste > 0.0 and move != Vector2.ZERO and int(_t * 20.0) % 3 == 0:
+		Fx.sparks(get_parent(), position + Vector2(0, 6), "turquoise", 1, 15.0)   # stopa za robotem
 	_door_assist(move)
 	move_and_slide()
 

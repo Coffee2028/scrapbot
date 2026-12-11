@@ -42,6 +42,8 @@ const ENEMIES := {
 const PICKUP := preload("res://scripts/pickup.gd")
 const PEDESTAL := preload("res://scripts/item_pedestal.gd")
 const CRATE := preload("res://scripts/crate.gd")
+const BARREL := preload("res://scripts/barrel.gd")
+const HAZARD := preload("res://scripts/hazard.gd")
 const RARE_ITEM_ROOM := 0.02     # šance na předmět za vyčištění místnosti
 const RARE_ITEM_CRATE := 0.015   # šance na předmět z rozbité bedny
 
@@ -86,6 +88,14 @@ func build(room_data: Dictionary, the_player: Node2D, the_game: Node) -> void:
 	_build_ambient()
 	for pos in data["crates"]:
 		_add_crate(pos)
+	for pos in data.get("steel", []):
+		_add_crate(pos, true)
+	for pos in data.get("barrels", []):
+		var b := BARREL.new()
+		b.setup(pos, self)
+		add_child(b)
+	for hz in data.get("hazards", []):
+		add_child(HAZARD.new().setup(hz))
 	_build_nav()
 	for p in data["pickups"]:
 		_add_pickup(p)
@@ -336,9 +346,9 @@ func _set_doors(open: bool, with_sound: bool) -> void:
 		Sfx.play("door")
 
 
-func _add_crate(pos: Vector2) -> void:
+func _add_crate(pos: Vector2, steel := false) -> void:
 	var crate := CRATE.new()
-	crate.setup(pos, self)
+	crate.setup(pos, self, steel)
 	add_child(crate)
 
 
@@ -349,9 +359,20 @@ func break_crate(crate: Node2D) -> void:
 		return
 	var pos: Vector2 = crate.position
 	data["crates"].erase(pos)
-	for nav in [_nav_ground, _nav_air]:
-		if nav:
-			nav.set_point_solid(Vector2i(pos / TILE), false)
+	set_free(pos)
+	if crate.steel:                     # ocelová bedna (jen EMP): lepší kořist
+		data["steel"].erase(pos)
+		Sfx.play("crate", -2.0, 0.4)
+		Fx.sparks(self, pos, "white", 16, 90.0)
+		Fx.sparks(self, pos, "violet", 8, 60.0)
+		crate.queue_free()
+		drop("screw", pos + Vector2(-4, 0))
+		drop("screw", pos + Vector2(4, 0))
+		if randf() < 0.2:
+			spawn_item(pos)
+		else:
+			drop(["battery", "emp"].pick_random(), pos + Vector2(0, 4))
+		return
 	Sfx.play("crate", -2.0)
 	Fx.sparks(self, pos, "wood", 14, 80.0)
 	Fx.sparks(self, pos, "yellow", 4, 50.0)
@@ -418,7 +439,7 @@ func _blocked(pos: Vector2) -> bool:
 	var t := Vector2i(pos / TILE)
 	if grid.has(t) or (not reach.is_empty() and not reach.has(t)):    # zeď, jáma, ostrůvek
 		return true
-	for crate_pos in data["crates"]:
+	for crate_pos in data["crates"] + data.get("steel", []) + data.get("barrels", []):
 		if absf(crate_pos.x - pos.x) < 14.0 and absf(crate_pos.y - pos.y) < 14.0:
 			return true
 	for item in data["items"]:
@@ -569,9 +590,16 @@ func _new_nav(ground: bool) -> AStarGrid2D:
 	for t: Vector2i in grid:
 		if grid[t] == "#" or ground:
 			nav.set_point_solid(t)
-	for pos in data["crates"]:
+	for pos in data["crates"] + data.get("steel", []) + data.get("barrels", []):
 		nav.set_point_solid(Vector2i(pos / TILE))
 	return nav
+
+
+## Rozbitá bedna nebo sud: dlaždice je pro hledání cesty zase volná.
+func set_free(pos: Vector2) -> void:
+	for nav in [_nav_ground, _nav_air]:
+		if nav:
+			nav.set_point_solid(Vector2i(pos / TILE), false)
 
 
 ## Kterým směrem má nepřítel jít, aby se dostal k cíli. Když mu nic nestojí v cestě,
