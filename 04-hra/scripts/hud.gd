@@ -14,6 +14,8 @@ var screws_label: Label
 var emps_label: Label
 var emp_icon: TextureRect
 var emp_bar: ProgressBar
+var boots_icon: TextureRect      # raketové boty: ikonka a proužek nabíjení (jen když je robot má)
+var boots_bar: ProgressBar
 var title_label: Label
 var run_label: Label
 var banner: Label
@@ -69,6 +71,23 @@ func _ready() -> void:
 	emp_bar.add_theme_stylebox_override("background", ebg)
 	emp_bar.add_theme_stylebox_override("fill", efill)
 	root.add_child(emp_bar)
+	boots_icon = TextureRect.new()
+	boots_icon.texture = Items.ALL["boots"]["icon"]
+	boots_icon.position = Vector2(68, 17)
+	boots_icon.scale = Vector2(0.75, 0.75)
+	boots_icon.visible = false
+	root.add_child(boots_icon)
+	boots_bar = ProgressBar.new()
+	boots_bar.show_percentage = false
+	boots_bar.max_value = 1.0
+	boots_bar.position = Vector2(69, 31)
+	boots_bar.size = Vector2(10, 2)
+	var bfill := StyleBoxFlat.new()
+	bfill.bg_color = Color(1.0, 0.6, 0.2)
+	boots_bar.add_theme_stylebox_override("background", ebg)
+	boots_bar.add_theme_stylebox_override("fill", bfill)
+	boots_bar.visible = false
+	root.add_child(boots_bar)
 
 	title_label = _label(root, Vector2(92, 4), "PATRO 1 · SKLAD", 8, Color(0.85, 0.88, 0.95))
 	title_label.size = Vector2(200, 10)
@@ -135,6 +154,10 @@ func _process(_delta: float) -> void:
 		emps_label.text = str(usable)
 		emp_bar.value = _player.emp_charge
 		emp_icon.modulate = Color.WHITE if usable > 0 else Color(0.45, 0.45, 0.5)
+		boots_icon.visible = _player.boots
+		boots_bar.visible = _player.boots
+		boots_bar.value = _player.boost_charge
+		boots_icon.modulate = Color.WHITE if _player.boost_charge >= 1.0 else Color(0.45, 0.45, 0.5)
 
 
 func set_floor(level: int) -> void:

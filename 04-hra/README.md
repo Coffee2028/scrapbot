@@ -39,8 +39,9 @@ Při prvním otevření Godot chvíli importuje obrázky a zvuky. Vytvoří si p
 | Akce | Klávesnice | Ovladač |
 |---|---|---|
 | Pohyb | W A S D | levá páčka nebo D-pad |
-| Střelba (4 směry) | šipky | pravá páčka nebo Y / A / X / B |
-| EMP nálož | E nebo Shift | LB nebo spouště |
+| Střelba (8 směrů) | šipky (dvě naráz = šikmo) | pravá páčka nebo Y / A / X / B |
+| EMP nálož | E nebo Shift | LB nebo RT |
+| Let (jen s raketovými botami) | mezerník | LT |
 | Vzít / koupit předmět | F | RB |
 | Pauza | Esc nebo P | Start |
 | Rychlý restart (po zničení robota) | R | Select |
@@ -109,10 +110,11 @@ Hlavní menu i pauza mají tlačítko **Nastavení**. Ukládá se do `%APPDATA%\
 - **Animace:** robot střídá nohy při chůzi a občas mrkne, dronu se točí vrtule, vozíku jedou pásy, věžičce se před výstřelem rozžhaví jádro a bossovi se točí kola. Snímky jsou vedle sebe v jednom obrázku (`*_anim.png`) a Godot je rozdělí přes `hframes`.
 - **Věci na zemi:** článek baterie (+1 život), šroub (peníze), EMP nálož (nálož navíc).
 - **Zdi a jámy uvnitř místností:** běžná místnost dostane jedno ze 14 rozložení (`LAYOUTS` ve `floor_gen.gd`): sloupy, zídky, příkopy s mostem, jáma uprostřed, ostrůvek obehnaný jámou … Velká místnost má rozložení pro každé své políčko. **Zeď** zastaví robota, nepřátele i střely (dá se za ní schovat). **Jáma** zastaví robota a pozemní nepřátele, ale střely a létající nepřátelé ji přeletí. Rozložení, které by zatarasilo dveře, se zahodí: všechny dveře musí být propojené po zemi a hned za dveřmi musí být volno. Nepřátelé se objeví jen tam, kam se dá dojít.
+- **Ostrůvky:** podlaha obehnaná jámou, kam se pěšky nedojde. Leží na ní šrouby a někdy článek baterie, EMP nebo (1 z 5) předmět zdarma. Dostane se k ní robot s raketovými botami – nebo šrouby přitáhne magnet.
 - **Hledání cesty:** pozemní nepřátelé (Tavenina, Sprejovka, Stříkač) a drony zdi a jámy obcházejí. Když nepříteli nic nestojí v cestě, jde rovnou; jinak najde nejkratší cestu po dlaždicích (`AStarGrid2D` v `room.gd` → `step_dir()`). Cesta se přepočítá asi 7× za sekundu. Rozbitá bedna cestu uvolní.
 - **Bedny:** robot je rozstřílí (dva obyčejné zásahy, po prvním praskne) nebo rozbije EMP nálož. Občas z nich vypadne šroub. Střely nepřátel se o bedny jen zastaví, takže slouží jako kryt.
 - **EMP nálož:** po chvíli vybuchne, zraní nepřátele v okolí a rozbije bedny v dosahu. Robot má vždy jednu **nabíjecí nálož** – po použití se 8 sekund nabíjí (fialový proužek pod ikonou v horní liště). Nálože sebrané ze země nebo koupené v obchodě jsou navíc a nenabíjejí se. Mezi dvěma náložemi je krátká pauza.
-- **17 předmětů** (vylepšení robota). Přednostně se nabízejí ty, které robot ještě nemá; v hlubokých patrech se můžou opakovat a jejich účinky se sčítají, ale stejný předmět se nabídne potřetí jen tehdy, když už není z čeho vybírat:
+- **18 předmětů** (vylepšení robota). Přednostně se nabízejí ty, které robot ještě nemá; v hlubokých patrech se můžou opakovat a jejich účinky se sčítají, ale stejný předmět se nabídne potřetí jen tehdy, když už není z čeho vybírat:
 
 | Předmět | Účinek |
 |---|---|
@@ -133,6 +135,7 @@ Hlavní menu i pauza mají tlačítko **Nastavení**. Ukládá se do `%APPDATA%\
 | Výbušné jádro | zásah vybuchne a zraní nepřátele okolo polovinou poškození; projde i štítem (větší dosah za kus) |
 | Zaměřovací brýle | +10 % šance na dvojnásobné poškození („KRIT!“), nejvýš 50 % |
 | Zesilovač EMP | EMP vybuchne o 25 % dál a nabíjí se o 20 % rychleji |
+| Raketové boty (vzácné, jen jednou) | tlačítkem **let** robot 1,2 s letí nad jámami (zdi ho zastaví dál), pak se 5 s nabíjejí (oranžový proužek v liště vedle EMP). Pod letícím robotem je stín. Když let skončí nad jámou, robot ještě 1,5 s visí a bliká; nestihne-li uletět, boty ho posadí na nejbližší podlahu |
 
 - **Kde se berou předměty:**
   - **pokladová místnost** v každém patře – dva předměty zdarma, robot si vybere jeden (druhý zmizí),
@@ -197,7 +200,7 @@ Každá věc patří do jedné vrstvy a „vidí“ jen některé další vrstvy
 | 4 `strely_robota` | střely robota | zdi, nepřátelé |
 | 5 `strely_nepratel` | střely nepřátel | zdi, robot |
 | 6 `predmety` | věci na zemi, předměty | robot |
-| 7 `jamy` | jámy v podlaze (střely je přeletí) | – |
+| 7 `jamy` | jámy v podlaze (střely je přeletí; robot s raketovými botami během letu taky) | – |
 
 ### Generování patra (`floor_gen.gd`)
 

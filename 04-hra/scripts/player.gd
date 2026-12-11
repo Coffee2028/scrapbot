@@ -29,6 +29,12 @@ var bounce := 0              # gumové pouzdro
 var blast := 0               # výbušné jádro
 var crit := 0.0              # zaměřovací brýle (šance 0..1)
 var emp_size := 1.0          # zesilovač EMP (násobek dosahu)
+var boots := false           # raketové boty: tlačítkem „let“ robot na chvíli přeletí jámy
+var boost_charge := 1.0      # 0 = právě letěl, 1 = boty jsou nabité
+var flight := 0.0            # kolik sekund letu ještě zbývá (0 = robot stojí na zemi)
+const BOOST_TIME := 1.2
+const BOOST_RECHARGE := 5.0
+const PIT_LAYER := 64
 
 # --- zdroje ---
 var max_cells := 3
@@ -47,6 +53,7 @@ var _emp_gap := 0.0          # krátká pauza mezi dvěma náložemi, ať nejdou
 var _eye := 1                # střídá levé a pravé „oko“, ze kterého střela vylétá
 var _t := 0.0
 var _dead := false
+var _hover := 0.0            # jak dlouho už robot visí nad jámou po skončení letu
 
 
 func _ready() -> void:
@@ -85,6 +92,12 @@ func _physics_process(delta: float) -> void:
 	_cooldown -= delta
 	_emp_gap -= delta
 	emp_charge = minf(emp_charge + delta / emp_recharge, 1.0)
+	if boots:
+		boost_charge = minf(boost_charge + delta / BOOST_RECHARGE, 1.0)
+		if not controls_locked and flight <= 0.0 and boost_charge >= 1.0 and Input.is_action_just_pressed("boost"):
+			_take_off()
+	if flight > 0.0:
+		_fly(delta)
 	if _invulnerable > 0.0:
 		_invulnerable -= delta
 		sprite.visible = int(_invulnerable * 15) % 2 == 0 or _invulnerable <= 0.0
@@ -101,6 +114,8 @@ func _physics_process(delta: float) -> void:
 
 	# animace: při chůzi střídá nohy (každý poskok jiná), když stojí, občas mrkne
 	sprite.position.y = -absf(sin(_t * 14.0)) * 0.5 if move != Vector2.ZERO else 0.0
+	if flight > 0.0:
+		sprite.position.y = -5.0 + sin(_t * 18.0) * 0.7         # ve vzduchu se vznáší výš
 	if move != Vector2.ZERO:
 		sprite.frame = 2 + int(_t * 14.0 / PI) % 2
 	else:
@@ -181,6 +196,48 @@ func _bullet(start: Vector2, vel: Vector2, dmg: float, size: float) -> void:
 	b.blast = blast
 	b.crit = crit
 	room.add_child(b)
+
+
+## Raketové boty: vzlet. Robot přestane narážet do jam (vrstva 7), zdi ho zastaví dál.
+func _take_off() -> void:
+	flight = BOOST_TIME
+	boost_charge = 0.0
+	_hover = 0.0
+	collision_mask = 1
+	Sfx.play("jet")
+	Fx.sparks(get_parent(), position + Vector2(0, 7), "orange", 10, 60.0)
+	stats_changed.emit()
+
+
+## Během letu: plamínky pod nohama. Když let skončí nad jámou, robot ještě chvíli visí
+## (hráč má čas uletět na kraj); po 1,5 s ho boty samy posadí na nejbližší podlahu.
+func _fly(delta: float) -> void:
+	flight -= delta
+	queue_redraw()
+	if int(_t * 30.0) % 2 == 0:
+		Fx.sparks(get_parent(), position + Vector2(randf_range(-2, 2), 7), "orange", 1, 25.0)
+	if flight > 0.0:
+		return
+	if room and room.has_method("is_pit") and room.is_pit(position + BODY_OFFSET):
+		flight = 0.0001                 # ještě „letí“, ale jen do příštího snímku
+		_hover += delta
+		sprite.modulate = Color(1.6, 0.8, 0.6) if int(_t * 12.0) % 2 == 0 else Color.WHITE   # varování
+		if _hover < 1.5:
+			return
+		position = room.nearest_floor(position + BODY_OFFSET) - BODY_OFFSET
+	flight = 0.0
+	_hover = 0.0
+	sprite.modulate = Color.WHITE
+	collision_mask = 1 | PIT_LAYER
+	Fx.sparks(get_parent(), position + Vector2(0, 7), "white", 6, 40.0)
+	queue_redraw()
+
+
+## Stín pod robotem, když letí (ať je vidět, kde přistane).
+func _draw() -> void:
+	if flight > 0.0:
+		draw_set_transform(BODY_OFFSET + Vector2(0, 4), 0.0, Vector2(1.0, 0.45))
+		draw_circle(Vector2.ZERO, 6.0, Color(0, 0, 0, 0.45))
 
 
 ## Nejdřív se použije nabíjecí nálož, a když se ještě nabíjí, tak nálož navíc.
@@ -294,4 +351,8 @@ func apply_item(id: String) -> void:
 		"amp":
 			emp_size = minf(emp_size * 1.25, 2.0)
 			emp_recharge = maxf(emp_recharge * 0.8, 2.0)
+		# --- verze 0.6 ---
+		"boots":
+			boots = true
+			boost_charge = 1.0
 	stats_changed.emit()

@@ -23,6 +23,7 @@ const SOUNDS := {
 	"grade": preload("res://assets/sfx/grade.wav"),
 	"record": preload("res://assets/sfx/record.wav"),
 	"shield": preload("res://assets/sfx/shield.wav"),
+	"jet": preload("res://assets/sfx/jet.wav"),
 }
 const MUSIC := {
 	"sklad": preload("res://assets/sfx/music_sklad.wav"),

@@ -1157,6 +1157,13 @@ def _pit(with_lip):
 
 sheet('pit', [_pit(True), _pit(False)])
 
+# Raketové boty: ocelová bota s tyrkysovým pruhem a plamenem z trysky
+item_icon('item_boots', lambda d: (
+    d.polygon([(4, 1), (9, 1), (9, 8), (13, 9), (14, 11), (14, 12), (3, 12), (3, 8)], fill=PAL['G'], outline=PAL['k']),
+    d.line([(5, 3), (8, 3)], fill=PAL['h']), d.line([(4, 7), (8, 7)], fill=PAL['t']),
+    d.rectangle([5, 12, 8, 13], fill=PAL['g'], outline=PAL['k']),
+    d.polygon([(5, 14), (8, 14), (7, 15), (6, 15)], fill=PAL['f']), d.point([(6, 14), (7, 14)], fill=PAL['y'])))
+
 # ikona hry: robot, 4x zvětšený, na tmavém pozadí
 robot = Image.open(OUT / 'player.png')
 icon = Image.new('RGBA', (64, 64), (16, 18, 26, 255))

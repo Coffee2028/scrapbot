@@ -156,6 +156,10 @@ static func generate(rng: RandomNumberGenerator, level := 1, owned: Array = []) 
 				_fill_normal(room, rng)
 			_add_decor(room, rng)
 		_place_items(small[0], small[1], boss, rng, owned)
+		for room in list:                     # předmět na ostrůvku (jen pro raketové boty)
+			if room.has("island_item"):
+				room["items"].append({"id": Items.pick(1, owned, rng)[0], "pos": room["island_item"], "price": 0})
+				room.erase("island_item")
 		return {"rooms": rooms}
 	push_error("FloorGen: patro se nepodařilo vytvořit")
 	return {}
@@ -297,6 +301,7 @@ static func _fill_normal(room: Dictionary, rng: RandomNumberGenerator) -> void:
 			break
 
 	var reach := reachable(room)
+	_island_loot(room, reach, rng)
 	var crate_at: Array = room["crates"].map(func(pos): return Vector2i(pos / TILE))
 	var size := tiles(room)
 	var free: Array[Vector2i] = []
@@ -326,6 +331,32 @@ static func _fill_normal(room: Dictionary, rng: RandomNumberGenerator) -> void:
 			"elite": rng.randf() < FloorTheme.elite_chance(room["level"]),
 		})
 	room["enemies"] = enemies
+
+
+## Ostrůvek = podlaha, kam se pěšky nedojde (obehnaná jámou). Leží na něm kořist:
+## šrouby, někdy článek baterie nebo EMP, vzácně předmět. Dostane se k ní jen robot
+## s raketovými botami (nebo ji přitáhne magnet na šrouby).
+static func _island_loot(room: Dictionary, reach: Dictionary, rng: RandomNumberGenerator) -> void:
+	var size := tiles(room)
+	var island: Array[Vector2i] = []
+	for x in range(1, size.x - 1):
+		for y in range(1, size.y - 1):
+			var t := Vector2i(x, y)
+			if not room["grid"].has(t) and not reach.has(t):
+				island.append(t)
+	if island.is_empty():
+		return
+	island.sort()
+	var middle: Vector2i = island[island.size() / 2]
+	if rng.randf() < 0.2:
+		room["island_item"] = tile_to_pos(middle)
+	else:
+		room["pickups"].append({"kind": ["battery", "emp"][rng.randi_range(0, 1)] if rng.randf() < 0.5 else "screw",
+			"pos": tile_to_pos(middle), "price": 0})
+	for i in 2:
+		var t: Vector2i = island[rng.randi_range(0, island.size() - 1)]
+		if t != middle:
+			room["pickups"].append({"kind": "screw", "pos": tile_to_pos(t) + Vector2(rng.randf_range(-3, 3), rng.randf_range(-3, 3)), "price": 0})
 
 
 ## Rozložení je v pořádku, když jsou všechny dveře propojené po zemi a hned u dveří

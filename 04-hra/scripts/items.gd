@@ -89,7 +89,15 @@ const ALL := {
 		"desc": "Větší výbuch EMP a rychlejší nabíjení",
 		"icon": preload("res://assets/sprites/item_amp.png"),
 	},
+	# --- verze 0.6 ---
+	"boots": {
+		"name": "Raketové boty",
+		"desc": "Tlačítkem letu přeletíš jámy",
+		"icon": preload("res://assets/sprites/item_boots.png"),
+	},
 }
+const RARE := {"boots": 0.4}   # vzácný předmět: mezi nové se dostane jen s touhle šancí
+const UNIQUE := ["boots"]      # druhý kus by nic nedělal – když ho robot má, nenabízí se
 
 
 ## Vybere `count` různých předmětů. Přednost mají ty, které robot ještě nemá.
@@ -103,8 +111,12 @@ static func pick(count: int, owned: Array, rng: RandomNumberGenerator) -> Array:
 	var full := []           # předmět, který robot má už dvakrát – nabídne se až úplně nakonec
 	for id in ALL:
 		var have := owned.count(id)
-		if have == 0:
+		if id in UNIQUE and have > 0:
+			full.append(id)
+		elif have == 0 and rng.randf() < RARE.get(id, 1.0):
 			fresh.append(id)
+		elif have == 0:
+			seen.append(id)
 		elif have < MAX_COPIES:
 			seen.append(id)
 		else:

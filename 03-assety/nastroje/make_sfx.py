@@ -216,4 +216,12 @@ song('music_slevarna', 88, [('E', m), ('E', [0, 3, 6, 12]), ('C', M), ('B', [0, 
 song('music_jadro', 116, [('F#', m), ('D', M), ('A', M), ('E', [0, 2, 7, 12])] * 2, lead_octave=5, duty=0.125)
 song('music_boss', 150, [('A', m), ('A', m), ('F', M), ('G', [0, 4, 7, 10])] * 2, lead_octave=5, duty=0.25, drums='boss')
 
+# ---------- verze 0.6: raketové boty ----------
+# jet: šum (tryska), který zesílí a pomalu dozní, pod ním hluboký stoupající tón
+_n = noise(0.45)
+_n = np.convolve(_n, np.ones(6) / 6, mode='same') * env(len(_n), attack=0.05, release=1.2)
+_x = t(0.45)
+_tone = square(np.linspace(90, 180, len(_x)), 0.45, 0.5) * env(len(_x), attack=0.02, release=1.5) * 0.3
+save('jet', _n * 0.9 + _tone, 0.5)
+
 print('zvuků:', len(list(OUT.glob('*.wav'))))

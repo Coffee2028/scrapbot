@@ -605,6 +605,25 @@ func _clear_line(from: Vector2, to: Vector2, nav: AStarGrid2D) -> bool:
 	return true
 
 
+## Je na tomhle místě jáma? (raketové boty: robot nesmí přistát v jámě)
+func is_pit(pos: Vector2) -> bool:
+	return grid.get(Vector2i((pos / TILE).floor()), "") == "o"
+
+
+## Střed nejbližší dlaždice podlahy (bez zdi a jámy; ostrůvek se počítá).
+func nearest_floor(pos: Vector2) -> Vector2:
+	var best := center
+	var best_dist := INF
+	for x in range(1, w - 1):
+		for y in range(1, h - 1):
+			var t := Vector2i(x, y)
+			var c := FloorGen.tile_to_pos(t)
+			if not grid.has(t) and c.distance_to(pos) < best_dist:
+				best = c
+				best_dist = c.distance_to(pos)
+	return best
+
+
 ## Zastaví tohle místo střelu? (obvodová nebo vnitřní zeď – pro gumové pouzdro)
 func blocks_bullets(pos: Vector2) -> bool:
 	var t := Vector2i((pos / TILE).floor())

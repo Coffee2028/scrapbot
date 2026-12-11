@@ -5,9 +5,9 @@ extends Node
 ## směry páček zůstávají pevné.
 ##
 ## Výchozí – klávesnice: WASD pohyb, šipky střelba, E = EMP nálož, F = vzít / koupit předmět,
-##                        Esc = pauza, R = rychlý restart
+##                        mezerník = let (raketové boty), Esc = pauza, R = rychlý restart
 ##           ovladač:    levá páčka / D-pad pohyb, pravá páčka nebo Y/A/X/B střelba,
-##                       LB nebo spouště = EMP, RB = vzít / koupit, Start = pauza, Select = rychlý restart
+##                       LB nebo RT = EMP, LT = let, RB = vzít / koupit, Start = pauza, Select = rychlý restart
 
 signal device_changed(using_pad: bool)
 
@@ -24,8 +24,9 @@ const DEFAULTS := {
 	"shoot_down": [[KEY_DOWN], [JOY_BUTTON_A], [[JOY_AXIS_RIGHT_Y, 1.0]]],
 	"shoot_left": [[KEY_LEFT], [JOY_BUTTON_X], [[JOY_AXIS_RIGHT_X, -1.0]]],
 	"shoot_right": [[KEY_RIGHT], [JOY_BUTTON_B], [[JOY_AXIS_RIGHT_X, 1.0]]],
-	"emp": [[KEY_E, KEY_SHIFT], [JOY_BUTTON_LEFT_SHOULDER],
-		[[JOY_AXIS_TRIGGER_LEFT, 1.0], [JOY_AXIS_TRIGGER_RIGHT, 1.0]]],
+	"emp": [[KEY_E, KEY_SHIFT], [JOY_BUTTON_LEFT_SHOULDER], [[JOY_AXIS_TRIGGER_RIGHT, 1.0]]],
+	# raketové boty: krátký let přes jámy (jen když je robot má)
+	"boost": [[KEY_SPACE], [], [[JOY_AXIS_TRIGGER_LEFT, 1.0]]],
 	# předměty se berou tlačítkem, ať je hráč omylem nekoupí, když jde kolem
 	"interact": [[KEY_F], [JOY_BUTTON_RIGHT_SHOULDER], []],
 	"pause": [[KEY_ESCAPE, KEY_P], [JOY_BUTTON_START], []],
@@ -44,7 +45,7 @@ const LABELS := {
 	"move_left": "Pohyb doleva", "move_right": "Pohyb doprava",
 	"shoot_up": "Střelba nahoru", "shoot_down": "Střelba dolů",
 	"shoot_left": "Střelba doleva", "shoot_right": "Střelba doprava",
-	"emp": "EMP nálož", "interact": "Vzít / koupit", "pause": "Pauza", "restart": "Rychlý restart",
+	"emp": "EMP nálož", "boost": "Let (raketové boty)", "interact": "Vzít / koupit", "pause": "Pauza", "restart": "Rychlý restart",
 }
 const PAD_NAMES := {
 	JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y",
@@ -122,7 +123,14 @@ func _add(action: String, key_list: Array, button_list: Array, axes: Array) -> v
 func key_name(action: String, pad := using_pad) -> String:
 	if pad:
 		var b: Array = buttons(action)
-		return PAD_NAMES.get(b[0], "#%d" % b[0]) if not b.is_empty() else "–"
+		if b.is_empty():                       # akce jen na spoušti (let = LT)
+			for axis in DEFAULTS[action][2]:
+				if axis[0] == JOY_AXIS_TRIGGER_LEFT:
+					return "LT"
+				if axis[0] == JOY_AXIS_TRIGGER_RIGHT:
+					return "RT"
+			return "–"
+		return PAD_NAMES.get(b[0], "#%d" % b[0])
 	var k: Array = keys(action)
 	if k.is_empty():
 		return "–"
