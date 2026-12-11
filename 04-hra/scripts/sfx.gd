@@ -24,6 +24,13 @@ const SOUNDS := {
 	"record": preload("res://assets/sfx/record.wav"),
 	"shield": preload("res://assets/sfx/shield.wav"),
 	"jet": preload("res://assets/sfx/jet.wav"),
+	"clunk": preload("res://assets/sfx/clunk.wav"),
+	"charge": preload("res://assets/sfx/charge.wav"),
+	"beam": preload("res://assets/sfx/beam.wav"),
+	"zap_laser": preload("res://assets/sfx/zap_laser.wav"),
+	"saw": preload("res://assets/sfx/saw.wav"),
+	"flame": preload("res://assets/sfx/flame.wav"),
+	"zap": preload("res://assets/sfx/zap.wav"),
 }
 const MUSIC := {
 	"sklad": preload("res://assets/sfx/music_sklad.wav"),

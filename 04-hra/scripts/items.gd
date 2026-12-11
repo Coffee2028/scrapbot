@@ -95,9 +95,64 @@ const ALL := {
 		"desc": "Tlačítkem letu přeletíš jámy",
 		"icon": preload("res://assets/sprites/item_boots.png"),
 	},
+	# --- verze 0.8: zbraně (nahradí obyčejné střely; nová zbraň nahradí starou) a stavy ---
+	"beam": {
+		"name": "Paprskomet",
+		"desc": "Drž střelbu, pusť: silný paprsek",
+		"icon": preload("res://assets/sprites/item_beam.png"),
+	},
+	"laser": {
+		"name": "Laser",
+		"desc": "Okamžitý paprsek skrz nepřátele, pomalejší",
+		"icon": preload("res://assets/sprites/item_laser.png"),
+	},
+	"saw": {
+		"name": "Kotoučová pila",
+		"desc": "Pila letí a vrací se jako bumerang",
+		"icon": preload("res://assets/sprites/item_saw.png"),
+	},
+	"flame": {
+		"name": "Plamenomet",
+		"desc": "Krátký plamen, který zapaluje",
+		"icon": preload("res://assets/sprites/item_flame.png"),
+	},
+	"burn": {
+		"name": "Rozžhavená tryska",
+		"desc": "Zásahy můžou zapálit (3 s)",
+		"icon": preload("res://assets/sprites/item_burn.png"),
+	},
+	"freeze": {
+		"name": "Chladicí kapalina",
+		"desc": "Zásahy zpomalují, 4× za sebou zmrazí",
+		"icon": preload("res://assets/sprites/item_freeze.png"),
+	},
+	"shock": {
+		"name": "Teslova cívka",
+		"desc": "Výboj přeskočí na 2 další nepřátele",
+		"icon": preload("res://assets/sprites/item_shock.png"),
+	},
+	"corrode": {
+		"name": "Kyselý zásobník",
+		"desc": "Rozežraný nepřítel bere o 25 % víc",
+		"icon": preload("res://assets/sprites/item_corrode.png"),
+	},
+	"capacitor": {
+		"name": "Kondenzátor",
+		"desc": "Paprsek se nabíjí 2× rychleji",
+		"icon": preload("res://assets/sprites/item_capacitor.png"),
+	},
+	"prism": {
+		"name": "Hranol",
+		"desc": "Paprsek a laser se rozdělí na 3",
+		"icon": preload("res://assets/sprites/item_prism.png"),
+	},
 }
-const RARE := {"boots": 0.4}   # vzácný předmět: mezi nové se dostane jen s touhle šancí
-const UNIQUE := ["boots"]      # druhý kus by nic nedělal – když ho robot má, nenabízí se
+# vzácné předměty: mezi nové se dostanou jen s touhle šancí
+const RARE := {"boots": 0.4, "beam": 0.5, "laser": 0.5, "saw": 0.5, "flame": 0.5}
+# druhý kus by nic nedělal – když ho robot má, nenabízí se
+const UNIQUE := ["boots", "beam", "laser", "saw", "flame", "capacitor", "prism"]
+# nabízí se, jen když robot má aspoň jeden z těchhle předmětů
+const REQUIRES := {"capacitor": ["beam"], "prism": ["beam", "laser"]}
 
 
 ## Vybere `count` různých předmětů. Přednost mají ty, které robot ještě nemá.
@@ -111,6 +166,8 @@ static func pick(count: int, owned: Array, rng: RandomNumberGenerator) -> Array:
 	var full := []           # předmět, který robot má už dvakrát – nabídne se až úplně nakonec
 	for id in ALL:
 		var have := owned.count(id)
+		if REQUIRES.has(id) and not REQUIRES[id].any(func(w): return w in owned):
+			continue
 		if id in UNIQUE and have > 0:
 			full.append(id)
 		elif have == 0 and rng.randf() < RARE.get(id, 1.0):

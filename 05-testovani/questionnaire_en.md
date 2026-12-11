@@ -1,4 +1,4 @@
-# Tester questionnaire – SCRAPBOT v0.6
+# Tester questionnaire – SCRAPBOT v0.8
 
 [← Back to testing](README.md) · [Česká verze](dotaznik.md)
 

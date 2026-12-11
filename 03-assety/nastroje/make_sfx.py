@@ -231,4 +231,27 @@ _k = noise(0.02) * env(int(RATE * 0.02), release=2.0) * 0.6
 _c[:len(_k)] += _k
 save('clunk', _c, 0.45)
 
+# ---------- verze 0.8: zbraně ----------
+# charge: nabíjení paprsku (stoupající bzučení, 0,9 s)
+_x = square(slide(180, 900, 0.9), 0.9, 0.3)
+save('charge', _x * env(len(_x), attack=0.6, release=0.3) * 0.6, 0.35)
+# beam: výstřel paprsku (hluboký šum + vysoký tón)
+_n = noise(0.45)
+_n = np.convolve(_n, np.ones(3) / 3, mode='same')
+_b = square(slide(320, 120, 0.45), 0.45, 0.5) * 0.5
+save('beam', (_n * 0.6 + _b) * env(len(_b), attack=0.01, release=1.0), 0.5)
+# laser: krátké „píí“ shora dolů
+_l = square(slide(2200, 700, 0.11), 0.11, 0.25)
+save('zap_laser', _l * env(len(_l)), 0.25)
+# saw: vrčení pily (tón s chvěním)
+_x = t(0.3)
+_s = square(600 + 80 * np.sin(_x * 2 * np.pi * 30), 0.3, 0.5)
+save('saw', _s * env(len(_s), attack=0.03, release=1.0), 0.2)
+# flame: syčení plamene (tlumený šum)
+_f = np.convolve(noise(0.18), np.ones(10) / 10, mode='same')
+save('flame', _f * env(len(_f), attack=0.03, release=1.0) * 3.0, 0.35)
+# zap: výboj Teslovy cívky (skákající tón)
+_z = np.concatenate([square(f, 0.02, 0.5) for f in rng.uniform(300, 1800, 6)])
+save('zap', _z * env(len(_z), release=0.6), 0.3)
+
 print('zvuků:', len(list(OUT.glob('*.wav'))))

@@ -35,6 +35,24 @@ static func sparks(parent: Node, pos: Vector2, color := "yellow", amount := 10, 
 	parent.add_child(p)
 
 
+## Blesk (Teslova cívka): klikatá čára z a do b, za chvilku zmizí.
+static func lightning(parent: Node, a: Vector2, b: Vector2) -> void:
+	if parent == null or not parent.is_inside_tree():
+		return
+	var line := Line2D.new()
+	line.width = 1.0
+	line.default_color = Color(1.0, 0.95, 0.5)
+	line.z_index = 5
+	var steps := 6
+	for i in steps + 1:
+		var p := a.lerp(b, float(i) / steps)
+		if i > 0 and i < steps:
+			p += (b - a).orthogonal().normalized() * randf_range(-4, 4)
+		line.add_point(p)
+	parent.add_child(line)
+	line.create_tween().tween_property(line, "modulate:a", 0.0, 0.18).finished.connect(line.queue_free)
+
+
 ## Větší výbuch: jiskry dvou barev.
 static func explosion(parent: Node, pos: Vector2, big := false) -> void:
 	sparks(parent, pos, "orange", 26 if big else 14, 120.0 if big else 80.0)

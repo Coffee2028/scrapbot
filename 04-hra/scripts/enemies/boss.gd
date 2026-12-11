@@ -43,8 +43,8 @@ func extra() -> int:
 	return 2 * tier
 
 
-func hit(damage: float, from_dir := Vector2.ZERO, pierce := false) -> void:
-	super.hit(damage, from_dir * 0.15, pierce)   # těžkého bosse skoro neodhodíš
+func hit(damage: float, from_dir := Vector2.ZERO, pierce := false, quiet := false) -> void:
+	super.hit(damage, from_dir * 0.15, pierce, quiet)   # těžkého bosse skoro neodhodíš
 
 
 ## Kruh střel kolem bosse; gap = kolik střel za sebou vynechat (mezera, kudy proběhnout).

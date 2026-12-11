@@ -21,6 +21,14 @@ var anim_fps := 0.0        # snímků za sekundu (0 = snímek si nepřítel vol�
 var elite := false         # elitní nepřítel: dvakrát víc životů, větší a se zlatým nádechem
 var count_kill := true     # false = zničil se sám (Sprejovka), nepočítá se hráči do statistik
 var flying := false        # létající nepřítel přeletí jámy (zdi a bedny ne)
+# stavy z předmětů robota (verze 0.8)
+var burn := 0.0            # hoří: kolik sekund ještě (každou půl sekundu ubere životy)
+var burn_power := 0.0      # kolik ubere jedno zahoření
+var freeze := 0.0          # zpomalený mrazem: kolik sekund ještě
+var freeze_stacks := 0     # kolikrát za sebou ho mráz trefil (každý zásah zpomalí o 15 %)
+var frozen := 0.0          # zamrzlý úplně: nehýbe se, nestřílí
+var corrode := 0.0         # rozežraný kyselinou: bere o 25 % víc poškození
+var _burn_tick := 0.0
 var _nav_dir := Vector2.ZERO   # směr cesty k robotovi (počítá se jen pár krát za sekundu)
 var _nav_t := 0.0
 var _anim := 0.0
@@ -64,13 +72,15 @@ func _physics_process(delta: float) -> void:
 		return
 	if _flash > 0.0:
 		_flash -= delta
-		sprite.modulate = Color(3, 3, 3) if _flash > 0.0 else Color.WHITE
+	sprite.modulate = Color(3, 3, 3) if _flash > 0.0 else _status_color()
 	if spawn_time > 0.0:
 		spawn_time -= delta
 		sprite.visible = int(spawn_time * 20) % 2 == 0 or spawn_time <= 0.0
 		return
+	if _statuses(delta):              # zamrzlý (nebo právě shořel): tenhle snímek nic nedělá
+		return
 	think(delta)
-	velocity *= level_speed
+	velocity *= level_speed * (1.0 - 0.15 * freeze_stacks)
 	if anim_fps > 0.0:
 		_anim += delta * anim_fps
 		sprite.frame = int(_anim) % frames
@@ -108,18 +118,83 @@ func direction_to_player() -> Vector2:
 	return global_position.direction_to(player.global_position)
 
 
-## Zásah střelou nebo EMP náloží. pierce = projde i štítem (EMP).
-func hit(damage: float, from_dir := Vector2.ZERO, _pierce := false) -> void:
+## Stavy: hoření ubírá životy, mráz zpomaluje (4 mrazy za sebou = zamrzne), kyselina zvyšuje
+## poškození. Vrátí true, když nepřítel tenhle snímek nic nedělá (je zamrzlý nebo zničený).
+func _statuses(delta: float) -> bool:
+	if burn > 0.0:
+		burn -= delta
+		_burn_tick -= delta
+		if _burn_tick <= 0.0:
+			_burn_tick = 0.5
+			Fx.float_text(get_parent(), position + Vector2(randf_range(-4, 4), -4),
+				("%.1f" % burn_power).trim_suffix(".0"), Color(1.0, 0.55, 0.2), 6)
+			Fx.sparks(get_parent(), position, "orange", 3, 30.0)
+			hit(burn_power, Vector2.ZERO, true, true)
+			if _dead:
+				return true
+	if freeze > 0.0:
+		freeze -= delta
+		if freeze <= 0.0:
+			freeze_stacks = 0
+	corrode = maxf(corrode - delta, 0.0)
+	if frozen > 0.0:
+		frozen -= delta
+		return true
+	return false
+
+
+## Barva podle stavu (zamrzlý > mráz > kyselina > oheň).
+func _status_color() -> Color:
+	if frozen > 0.0:
+		return Color(0.7, 1.0, 2.2)
+	if freeze > 0.0:
+		return Color(0.75, 0.95, 1.5)
+	if corrode > 0.0:
+		return Color(0.75, 1.35, 0.55)
+	if burn > 0.0:
+		return Color(1.5, 0.95, 0.6) if int(burn * 10.0) % 2 == 0 else Color(1.3, 0.7, 0.45)
+	return Color.WHITE
+
+
+## Stav od robota: "burn" (power = poškození robota), "freeze", "corrode".
+func add_status(kind: String, power := 1.0) -> void:
 	if _dead:
 		return
+	match kind:
+		"burn":
+			burn_power = power * 0.3 if burn <= 0.0 else maxf(burn_power, power * 0.3)
+			burn = 3.0
+		"freeze":
+			freeze = 2.0
+			freeze_stacks += 1
+			if self is Boss:
+				freeze_stacks = mini(freeze_stacks, 2)      # bosse mráz jen zpomalí (nejvýš o 30 %)
+			elif freeze_stacks >= 4:
+				freeze_stacks = 0
+				freeze = 0.0
+				frozen = 1.2
+				Sfx.play("shield", -2.0, 0.3)
+				Fx.sparks(get_parent(), position, "white", 12, 60.0)
+		"corrode":
+			corrode = 3.0
+
+
+## Zásah střelou nebo EMP náloží. pierce = projde i štítem (EMP).
+## quiet = bez čísla, zvuku a odhození (plamínky a hoření – jinak by jich bylo moc).
+func hit(damage: float, from_dir := Vector2.ZERO, _pierce := false, quiet := false) -> void:
+	if _dead:
+		return
+	if corrode > 0.0:
+		damage *= 1.25
 	Stats.add_damage(minf(damage, hp))     # do statistik jen to, co nepřítel opravdu ztratil
 	hp -= damage
-	# číslo poškození, které vyletí nad nepřítele („1.6“ s čipem, „1“ bez něj)
-	Fx.float_text(get_parent(), position + Vector2(randf_range(-4, 4), -4),
-		("%.1f" % damage).trim_suffix(".0"), Color(1.0, 0.85, 0.5), 6)
-	_flash = 0.08
-	knockback += from_dir * 60.0
-	Sfx.play("hit", -4.0)
+	if not quiet:
+		# číslo poškození, které vyletí nad nepřítele („1.6“ s čipem, „1“ bez něj)
+		Fx.float_text(get_parent(), position + Vector2(randf_range(-4, 4), -4),
+			("%.1f" % damage).trim_suffix(".0"), Color(1.0, 0.85, 0.5), 6)
+		_flash = 0.08
+		knockback += from_dir * 60.0
+		Sfx.play("hit", -4.0)
 	if hp <= 0.0:
 		die()
 

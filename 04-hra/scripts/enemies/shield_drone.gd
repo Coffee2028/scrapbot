@@ -54,7 +54,7 @@ func think(delta: float) -> void:
 		Sfx.play("enemy_shoot", -8.0)
 
 
-func hit(damage: float, from_dir := Vector2.ZERO, pierce := false) -> void:
+func hit(damage: float, from_dir := Vector2.ZERO, pierce := false, quiet := false) -> void:
 	if not pierce and _broken <= 0.0 and from_dir.dot(facing) < -0.45:     # střela letí proti štítu
 		shield -= 1
 		if shield <= 0:                                 # štít praskl
@@ -73,4 +73,4 @@ func hit(damage: float, from_dir := Vector2.ZERO, pierce := false) -> void:
 			game.hud.show_banner("Štít! Obejdi ho, nebo ho rozstřílej (vydrží 10 ran). EMP projde vždy.", 3.0)
 		knockback += from_dir * 25.0
 		return
-	super.hit(damage, from_dir, pierce)
+	super.hit(damage, from_dir, pierce, quiet)

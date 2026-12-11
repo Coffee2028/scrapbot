@@ -6,7 +6,7 @@ Hratelný prototyp SCRAPBOTu v Godotu 4. Patra se náhodně generují a jdou don
 
 | | |
 |---|---|
-| **Verze** | 0.6.0 (prototyp) |
+| **Verze** | 0.8.0 (prototyp) |
 | **Jazyky** | čeština, angličtina (přepíná se v Nastavení) |
 | **Engine** | Godot 4.7.2 (Standard), GDScript, renderer Compatibility |
 | **Rozlišení** | 384 × 216 px (pixel art), okno 1152 × 648, **F11** = celá obrazovka |
@@ -122,7 +122,7 @@ Hlavní menu i pauza mají tlačítko **Nastavení**. Ukládá se do `%APPDATA%\
 - **Hledání cesty:** pozemní nepřátelé (Tavenina, Sprejovka, Stříkač) a drony zdi a jámy obcházejí. Když nepříteli nic nestojí v cestě, jde rovnou; jinak najde nejkratší cestu po dlaždicích (`AStarGrid2D` v `room.gd` → `step_dir()`). Cesta se přepočítá asi 7× za sekundu. Rozbitá bedna cestu uvolní.
 - **Bedny:** robot je rozstřílí (dva obyčejné zásahy, po prvním praskne) nebo rozbije EMP nálož. Občas z nich vypadne šroub. Střely nepřátel se o bedny jen zastaví, takže slouží jako kryt.
 - **EMP nálož:** po chvíli vybuchne, zraní nepřátele v okolí a rozbije bedny v dosahu. Robot má vždy jednu **nabíjecí nálož** – po použití se 8 sekund nabíjí (fialový proužek pod ikonou v horní liště). Nálože sebrané ze země nebo koupené v obchodě jsou navíc a nenabíjejí se. Mezi dvěma náložemi je krátká pauza.
-- **18 předmětů** (vylepšení robota). Přednostně se nabízejí ty, které robot ještě nemá; v hlubokých patrech se můžou opakovat a jejich účinky se sčítají, ale stejný předmět se nabídne potřetí jen tehdy, když už není z čeho vybírat:
+- **28 předmětů** (vylepšení robota). Přednostně se nabízejí ty, které robot ještě nemá; v hlubokých patrech se můžou opakovat a jejich účinky se sčítají, ale stejný předmět se nabídne potřetí jen tehdy, když už není z čeho vybírat:
 
 | Předmět | Účinek |
 |---|---|
@@ -144,6 +144,19 @@ Hlavní menu i pauza mají tlačítko **Nastavení**. Ukládá se do `%APPDATA%\
 | Zaměřovací brýle | +10 % šance na dvojnásobné poškození („KRIT!“), nejvýš 50 % |
 | Zesilovač EMP | EMP vybuchne o 25 % dál a nabíjí se o 20 % rychleji |
 | Raketové boty (vzácné, jen jednou) | tlačítkem **let** robot 1,2 s letí nad jámami (zdi ho zastaví dál), pak se 5 s nabíjejí (oranžový proužek v liště vedle EMP). Pod letícím robotem je stín. Když let skončí nad jámou, robot ještě 1,5 s visí a bliká; nestihne-li uletět, boty ho posadí na nejbližší podlahu |
+| **Zbraně** (vzácné; nahradí obyčejné střely, nová zbraň nahradí starou) | |
+| Paprskomet | drž střelbu = nabíjí se (kroužek kolem robota, ~1 s), pusť = tlustý paprsek až ke zdi, 4 zásahy po 1,2× poškození, projde všemi nepřáteli. Nenabitý nevystřelí |
+| Laser | okamžitý tenký paprsek skrz všechny nepřátele, 1,2× poškození, střílí 1,5× pomaleji |
+| Kotoučová pila | letí ven a vrací se jako bumerang, řeže tam i zpátky (1,4× poškození); o zeď se otočí. Další pila až po chycení (s rozbočovačem víc pil) |
+| Plamenomet | krátký kužel plamínků (0,3× poškození každý), zapaluje. Plamínky se nepočítají do přesnosti |
+| **Stavy** (šance na zásah; druhý kus ji zvedne) | |
+| Rozžhavená tryska | 50 %: nepřítel 3 s hoří (každou půl sekundu 0,3× poškození robota) – oranžový |
+| Chladicí kapalina | 50 %: zpomalí o 15 % na 2 s, sčítá se; 4× za sebou = zamrzne na 1,2 s (bosse jen zpomalí, nejvýš o 30 %) – modrý |
+| Teslova cívka | 30 %: výboj přeskočí na 2 nejbližší další nepřátele (polovina poškození) |
+| Kyselý zásobník | 50 %: 3 s bere o 25 % víc poškození – zelený |
+| Kondenzátor (jen s paprskometem) | paprsek se nabíjí 2× rychleji |
+| Hranol (jen s paprskometem nebo laserem) | paprsek i laser se rozdělí na 3 (boční mají 60 %) |
+| | Všechny zbraně používají i ostatní předměty: poškození, rychlost střelby, kritické zásahy, výbušné jádro a stavy. Rozbočovač přidá další paprsky / plamínky / pily. |
 
 - **Kde se berou předměty:**
   - **pokladová místnost** v každém patře – dva předměty zdarma, robot si vybere jeden (druhý zmizí),
@@ -273,7 +286,7 @@ Hra má čtyři stavy: **TITLE** (hlavní menu) → **PLAYING** (hraje se) ⇄ *
 │       ├── boss_furnace.gd  boss Pec
 │       └── boss_core.gd     boss Jádro
 ├── assets/
-│   ├── sprites/             76 obrázků v pixel artu (z toho 18 animací)
+│   ├── sprites/             88 obrázků v pixel artu (z toho 19 animací)
 │   └── sfx/                 20 zvukových efektů a 5 hudebních smyček (music_*.wav)
 └── screenshoty/             obrázky do tohoto README (Godot je ignoruje díky .gdignore)
 ```

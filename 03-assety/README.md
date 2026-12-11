@@ -2,7 +2,7 @@
 
 [← Zpět na hlavní stránku](../README.md)
 
-**Stav:** prototypové assety pro verzi 0.6.
+**Stav:** prototypové assety pro verzi 0.8.
 
 Všechny obrázky a zvuky v prototypu jsou vlastní. Nejsou stažené odjinud – vytvářejí je dva skripty v Pythonu ve složce [`nastroje/`](nastroje). Proto nejsou potřeba žádné licence třetích stran a assety spadají pod [MIT licenci](../LICENSE) projektu.
 
@@ -49,6 +49,11 @@ Základní dlaždice má 16 × 16 px. Hra běží v rozlišení 384 × 216 px a 
 | `acid.png` | 32 × 16 (2 obrázky) | jezírko kyseliny s bublinkami |
 | `speed_pad.png` | 32 × 16 (2 obrázky) | zrychlovací plošina s bleskem |
 | `ui_button.png` | 48 × 16 (3 obrázky) | tlačítko menu jako nýtovaný plech: normální, vybrané (tyrkysové), zmáčknuté (o 2 px níž) |
+| `item_beam.png`, `item_laser.png`, `item_saw.png`, `item_flame.png` | 16 × 16 | ikony zbraní: paprskomet, laser, kotoučová pila, plamenomet |
+| `item_burn.png`, `item_freeze.png`, `item_shock.png`, `item_corrode.png` | 16 × 16 | ikony stavů: rozžhavená tryska, chladicí kapalina, Teslova cívka, kyselý zásobník |
+| `item_capacitor.png`, `item_prism.png` | 16 × 16 | ikony Kondenzátoru a Hranolu |
+| `saw.png` | 24 × 12 (2 obrázky) | letící pila (zuby se točí) |
+| `flame.png` | 8 × 8 | plamínek plamenometu (barvu a velikost mění hra) |
 | `door_open.png`, `door_closed.png` | 16 × 16 | dveře (kreslené pro horní stěnu, hra je otáčí) |
 | `door_boss_open.png`, `door_boss_closed.png` | 16 × 16 | dveře do místnosti s bossem (rez, lebka, červené pruhy) |
 | `door_boss_frame.png` | 48 × 16 | rám kolem dveří k bossovi: dva sloupy s červeno-černými pruhy a lampou, uprostřed průhledná díra pro dveře |
@@ -109,6 +114,12 @@ Krátké retro zvuky (16bitové mono WAV, 22 050 Hz) složené z obdélníkové 
 | `record.wav` | nový rekord |
 | `shield.wav` | střela se odrazí od štítu |
 | `jet.wav` | raketové boty: vzlet (šum trysky a stoupající tón) |
+| `charge.wav` | nabíjení paprskometu |
+| `beam.wav` | výstřel paprsku |
+| `zap_laser.wav` | výstřel laseru (`laser.wav` je laser bosse Jádro) |
+| `saw.wav` | vrčení pily |
+| `flame.wav` | syčení plamenometu |
+| `zap.wav` | výboj Teslovy cívky |
 
 ### Hudba
 

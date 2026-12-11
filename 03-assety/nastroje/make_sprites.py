@@ -1246,6 +1246,87 @@ def _plate(o, H, f, r, s):
 _lit = _plate('t', 't', 'T', 'w', 'k')
 sheet('ui_button', [_plate('k', 'G', 'g', 'h', 'c'), _lit, ['.' * 16] * 2 + _lit[:14]])
 
+# ---------- verze 0.8: zbraně a stavy ----------
+ICE = (130, 200, 255, 255)
+ICE_D = (60, 120, 200, 255)
+ACID = (150, 230, 60, 255)
+# Paprskomet: hlaveň s tyrkysovou koulí energie
+item_icon('item_beam', lambda d: (
+    d.rectangle([1, 6, 8, 10], fill=PAL['G'], outline=PAL['k']), d.line([(2, 7), (7, 7)], fill=PAL['h']),
+    d.ellipse([8, 3, 15, 12], fill=PAL['T'], outline=PAL['k']), d.ellipse([10, 5, 13, 9], fill=PAL['t']),
+    d.point([(11, 6)], fill=PAL['w'])))
+# Laser: malý vysílač a tenký červený paprsek
+item_icon('item_laser', lambda d: (
+    d.rectangle([1, 5, 6, 11], fill=PAL['g'], outline=PAL['k']), d.rectangle([2, 7, 4, 9], fill=PAL['r']),
+    d.line([(7, 8), (15, 8)], fill=PAL['r']), d.line([(7, 7), (15, 7)], fill=(255, 150, 150, 255)),
+    d.point([(15, 6), (15, 9)], fill=PAL['w'])))
+
+
+def _saw(d, ox, oy, r, frame):
+    import math
+    d.ellipse([ox - r, oy - r, ox + r, oy + r], fill=PAL['G'], outline=PAL['k'])
+    for i in range(8):
+        a = (i + frame * 0.5) * math.pi / 4
+        x, y = ox + math.cos(a) * (r + 1), oy + math.sin(a) * (r + 1)
+        d.point([(round(x), round(y))], fill=PAL['h'])
+    d.ellipse([ox - r + 2, oy - r + 2, ox + r - 2, oy + r - 2], outline=PAL['g'])
+    d.rectangle([ox - 1, oy - 1, ox, oy], fill=PAL['k'])
+
+
+# Kotoučová pila (bumerang)
+item_icon('item_saw', lambda d: (_saw(d, 8, 8, 6, 0), d.point([(5, 5)], fill=PAL['w'])))
+# Plamenomet: tryska a plamen
+item_icon('item_flame', lambda d: (
+    d.rectangle([1, 7, 6, 11], fill=PAL['G'], outline=PAL['k']), d.rectangle([6, 8, 8, 10], fill=PAL['g'], outline=PAL['k']),
+    d.polygon([(9, 9), (13, 4), (15, 8), (13, 13)], fill=PAL['o'], outline=PAL['O']),
+    d.polygon([(10, 9), (13, 6), (13, 11)], fill=PAL['y'])))
+# Rozžhavená tryska (zapaluje): žhavý plamínek
+item_icon('item_burn', lambda d: (
+    d.polygon([(8, 1), (13, 8), (12, 13), (8, 15), (4, 13), (3, 8), (6, 6)], fill=PAL['r'], outline=PAL['k']),
+    d.polygon([(8, 6), (11, 10), (8, 14), (5, 11)], fill=PAL['o']), d.polygon([(8, 9), (9, 12), (7, 12)], fill=PAL['y'])))
+# Chladicí kapalina (zpomaluje, mrazí): modrý kanystr s vločkou
+item_icon('item_freeze', lambda d: (
+    d.rectangle([3, 3, 12, 15], fill=ICE_D, outline=PAL['k']), d.rectangle([6, 1, 9, 3], fill=PAL['G'], outline=PAL['k']),
+    d.line([(7, 6), (7, 12)], fill=ICE), d.line([(4, 9), (10, 9)], fill=ICE),
+    d.line([(5, 7), (9, 11)], fill=PAL['w']), d.line([(9, 7), (5, 11)], fill=PAL['w'])))
+# Teslova cívka (výboj přeskočí): cívka a žlutý blesk
+item_icon('item_shock', lambda d: (
+    d.rectangle([4, 9, 11, 15], fill=PAL['O'], outline=PAL['k']),
+    [d.line([(4, y), (11, y)], fill=PAL['o']) for y in (10, 12, 14)],
+    d.ellipse([5, 5, 10, 9], fill=PAL['G'], outline=PAL['k']),
+    d.line([(8, 4), (5, 2), (9, 1), (13, 0)], fill=PAL['y']), d.line([(4, 6), (1, 4)], fill=PAL['y'])))
+# Kyselý zásobník (rozežírá): zelená baňka s kapkami
+item_icon('item_corrode', lambda d: (
+    d.polygon([(6, 1), (9, 1), (9, 5), (13, 13), (12, 15), (3, 15), (2, 13), (6, 5)], fill=PAL['g'], outline=PAL['k']),
+    d.polygon([(4, 10), (11, 10), (12, 13), (11, 14), (4, 14), (3, 13)], fill=ACID),
+    d.point([(6, 12), (9, 11)], fill=PAL['w']), d.point([(13, 4), (14, 7)], fill=ACID)))
+# Kondenzátor (rychlejší nabíjení paprsku)
+item_icon('item_capacitor', lambda d: (
+    d.rectangle([4, 2, 11, 12], fill=PAL['G'], outline=PAL['k']), d.rectangle([4, 4, 11, 6], fill=PAL['T']),
+    d.line([(5, 3), (10, 3)], fill=PAL['h']), d.line([(6, 13), (6, 15)], fill=PAL['h']), d.line([(9, 13), (9, 15)], fill=PAL['h']),
+    d.line([(6, 9), (8, 9)], fill=PAL['y']), d.line([(7, 8), (7, 10)], fill=PAL['y'])))
+# Hranol (paprsek se rozdělí na 3)
+item_icon('item_prism', lambda d: (
+    d.line([(0, 9), (5, 9)], fill=PAL['w']),
+    d.polygon([(8, 3), (12, 13), (4, 13)], fill=(170, 220, 240, 255), outline=PAL['k']), d.line([(8, 5), (6, 11)], fill=PAL['w']),
+    d.line([(11, 8), (15, 5)], fill=PAL['r']), d.line([(11, 10), (15, 10)], fill=PAL['t']), d.line([(11, 12), (15, 15)], fill=PAL['y'])))
+
+
+# pila v letu (12 × 12, 2 snímky – zuby se točí)
+def _saw_frame(f):
+    img = Image.new('RGBA', (12, 12), PAL['.'])
+    _saw(ImageDraw.Draw(img), 6, 6, 4, f)
+    return img
+
+
+sheet('saw', [_saw_frame(0), _saw_frame(1)])
+# plamínek plamenometu (8 × 8, bílo-žlutý; barvu a velikost mění hra)
+_fl = Image.new('RGBA', (8, 8), PAL['.'])
+_d = ImageDraw.Draw(_fl)
+_d.ellipse([0, 0, 7, 7], fill=(255, 150, 60, 200))
+_d.ellipse([2, 2, 5, 5], fill=(255, 240, 170, 255))
+_fl.save(OUT / 'flame.png')
+
 # ikona hry: robot, 4x zvětšený, na tmavém pozadí
 robot = Image.open(OUT / 'player.png')
 icon = Image.new('RGBA', (64, 64), (16, 18, 26, 255))

@@ -33,6 +33,18 @@ var emp_size := 1.0          # zesilovač EMP (násobek dosahu)
 var boots := false           # raketové boty: tlačítkem „let“ robot na chvíli přeletí jámy
 var boost_charge := 1.0      # 0 = právě letěl, 1 = boty jsou nabité
 var flight := 0.0            # kolik sekund letu ještě zbývá (0 = robot stojí na zemi)
+# --- verze 0.8: zbraně a stavy ---
+var weapon := ""             # "" = obyčejné střely, jinak beam / laser / saw / flame (nová zbraň nahradí starou)
+var burn_chance := 0.0       # šance, že zásah zapálí (Rozžhavená tryska)
+var freeze_chance := 0.0     # … zmrazí (Chladicí kapalina)
+var shock_chance := 0.0      # … přeskočí na další nepřátele (Teslova cívka)
+var corrode_chance := 0.0    # … rozežere (Kyselý zásobník)
+var capacitor := false       # paprsek se nabíjí 2× rychleji
+var prism := false           # paprsek a laser se rozdělí na 3
+var charge := 0.0            # paprskomet: nabití 0..1
+var _aim_last := Vector2.RIGHT
+const BEAM := preload("res://scripts/beam.gd")
+const SAW := preload("res://scripts/saw.gd")
 const BOOST_TIME := 1.2
 const BOOST_RECHARGE := 5.0
 const PIT_LAYER := 64
@@ -130,8 +142,7 @@ func _physics_process(delta: float) -> void:
 	elif move.x != 0.0:
 		sprite.flip_h = move.x < 0.0
 
-	if aim != Vector2.ZERO and _cooldown <= 0.0:
-		_shoot(aim)
+	_fire(aim, delta)
 	if not controls_locked and Input.is_action_just_pressed("emp"):
 		_drop_emp()
 
@@ -168,6 +179,116 @@ func _aim_direction() -> Vector2:
 	return d.normalized()
 
 
+## Střelba podle zbraně (bez zbraně obyčejné střely).
+func _fire(aim: Vector2, delta: float) -> void:
+	if weapon == "beam":
+		_charge_beam(aim, delta)
+		return
+	if aim == Vector2.ZERO or _cooldown > 0.0 or room == null:
+		return
+	match weapon:
+		"laser":
+			_cooldown = fire_delay * 1.5               # laser: okamžitý, ale pomalejší
+			_fire_beams(aim, damage * 1.2, 2.0, 0.12, 1, Color(1.0, 0.25, 0.3))
+			Sfx.play("zap_laser", -6.0)
+		"saw":
+			if get_tree().get_nodes_in_group("saws").size() < 1 + (multishot - 1) / 2:
+				_cooldown = fire_delay
+				room.add_child(SAW.new().setup(position + aim * 6.0, aim, damage * 1.4, self))
+				Sfx.play("saw", -6.0)
+		"flame":
+			_cooldown = 0.05 * clampf(fire_delay / 0.34, 0.4, 2.0)
+			for i in multishot:
+				var a := (i - (multishot - 1) / 2.0) * 0.35 + randf_range(-0.28, 0.28)
+				var b := Bullet.new().setup(position + aim * 6.0 + Vector2(0, -1),
+					aim.rotated(a) * randf_range(120.0, 150.0) + velocity * 0.5, damage * 0.3, 0.4, true)
+				b.flame = true
+				b.shooter = self
+				room.add_child(b)
+			if fmod(_t, 0.16) < 0.05:
+				Sfx.play("flame", -10.0, 0.2)
+		_:
+			_shoot(aim)
+
+
+## Paprskomet: drž střelbu = nabíjí se (kroužek kolem robota), pusť = paprsek (jen když je nabitý).
+func _charge_beam(aim: Vector2, delta: float) -> void:
+	if aim != Vector2.ZERO and room:
+		if charge == 0.0:
+			Sfx.play("charge", -6.0)
+		_aim_last = aim
+		var before := charge
+		charge = minf(charge + delta / _charge_time(), 1.0)
+		if before < 1.0 and charge >= 1.0:
+			Fx.sparks(get_parent(), position + BODY_OFFSET, "turquoise", 8, 50.0)
+		queue_redraw()
+	elif charge > 0.0:
+		if charge >= 1.0 and room:
+			_fire_beams(_aim_last, damage * 1.2, 8.0, 0.4, 4, Color(0.1, 0.9, 0.82))
+			Sfx.play("beam")
+		charge = 0.0
+		queue_redraw()
+
+
+## Doba nabití paprsku: 1 s, s větráčkem kratší, s Kondenzátorem poloviční.
+func _charge_time() -> float:
+	return clampf(fire_delay / 0.34, 0.3, 2.0) * (0.5 if capacitor else 1.0)
+
+
+## Paprsek nebo laser. Rozbočovač a Hranol přidají boční paprsky (slabší, 60 %).
+func _fire_beams(dir: Vector2, dmg: float, width: float, duration: float, ticks: int, color: Color) -> void:
+	var count := multishot + (2 if prism else 0)
+	for i in count:
+		var a := (i - (count - 1) / 2.0) * 0.28
+		var main := i == (count - 1) / 2
+		var d := dir.rotated(a)
+		room.add_child(BEAM.new().setup(position + d * 6.0 + Vector2(0, -1), d, dmg if main else dmg * 0.6,
+			width if main else width * 0.7, duration, ticks, color, self, main))
+
+
+## Zásah nepřítele zbraní (paprsek, laser, pila): kritický zásah, výbušné jádro a stavy.
+func strike(e: Node, dmg: float, dir: Vector2) -> void:
+	if randf() < crit:
+		dmg *= 2.0
+		Fx.float_text(get_parent(), e.position + Vector2(0, -10), tr("KRIT!"), Color(1.0, 0.9, 0.2), 6)
+	e.hit(dmg, dir)
+	if blast > 0:
+		var r := 14.0 + 4.0 * blast
+		Fx.sparks(get_parent(), e.position, "orange", 6 + 2 * blast, 60.0 + 10.0 * blast)
+		for other in get_tree().get_nodes_in_group("enemies"):
+			if other != e and other.position.distance_to(e.position) <= r:
+				other.hit(dmg * 0.5, e.position.direction_to(other.position), true)
+	inflict(e, dmg)
+
+
+## Stavy z předmětů po zásahu. proc = násobek šance (plamínků je hodně, tak mají menší).
+func inflict(e: Node, dmg: float, proc := 1.0) -> void:
+	if not is_instance_valid(e) or not e.is_active():
+		return
+	if randf() < burn_chance * proc:
+		e.add_status("burn", damage)
+	if randf() < freeze_chance * proc:
+		e.add_status("freeze")
+	if randf() < corrode_chance * proc:
+		e.add_status("corrode")
+	if randf() < shock_chance * proc:
+		_chain(e, dmg)
+
+
+## Teslova cívka: výboj přeskočí na 2 nejbližší další nepřátele (do 70 px), polovičním poškozením.
+func _chain(from: Node, dmg: float) -> void:
+	var others := get_tree().get_nodes_in_group("enemies").filter(func(o):
+		return o != from and o.is_active() and o.position.distance_to(from.position) < 70.0)
+	others.sort_custom(func(a, b): return a.position.distance_to(from.position) < b.position.distance_to(from.position))
+	var start: Vector2 = from.position
+	for o in others.slice(0, 2):
+		Fx.lightning(get_parent(), start, o.position)
+		o.hit(dmg * 0.5, start.direction_to(o.position))
+		start = o.position
+	if not others.is_empty():
+		Sfx.play("zap", -4.0)
+
+
 func _shoot(dir: Vector2) -> void:
 	if room == null:
 		return
@@ -200,6 +321,7 @@ func _bullet(start: Vector2, vel: Vector2, dmg: float, size: float) -> void:
 	b.bounce = bounce
 	b.blast = blast
 	b.crit = crit
+	b.shooter = self
 	room.add_child(b)
 
 
@@ -240,6 +362,11 @@ func _fly(delta: float) -> void:
 
 ## Stín pod robotem, když letí (ať je vidět, kde přistane).
 func _draw() -> void:
+	if charge > 0.0:                   # paprskomet: kroužek nabití (plný = bliká bíle)
+		var c := Color(0.1, 0.9, 0.82, 0.5 + 0.5 * charge)
+		if charge >= 1.0 and int(_t * 12.0) % 2 == 0:
+			c = Color.WHITE
+		draw_arc(BODY_OFFSET, 9.0, -PI / 2.0, -PI / 2.0 + TAU * charge, 24, c, 1.0)
 	if flight > 0.0:
 		draw_set_transform(BODY_OFFSET + Vector2(0, 4), 0.0, Vector2(1.0, 0.45))
 		draw_circle(Vector2.ZERO, 6.0, Color(0, 0, 0, 0.45))
@@ -360,4 +487,20 @@ func apply_item(id: String) -> void:
 		"boots":
 			boots = true
 			boost_charge = 1.0
+		# --- verze 0.8 ---
+		"beam", "laser", "saw", "flame":
+			weapon = id
+			charge = 0.0
+		"burn":
+			burn_chance += 0.5
+		"freeze":
+			freeze_chance += 0.5
+		"shock":
+			shock_chance += 0.3
+		"corrode":
+			corrode_chance += 0.5
+		"capacitor":
+			capacitor = true
+		"prism":
+			prism = true
 	stats_changed.emit()
