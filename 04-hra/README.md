@@ -6,7 +6,8 @@ Hratelný prototyp SCRAPBOTu v Godotu 4. Patra se náhodně generují a jdou don
 
 | | |
 |---|---|
-| **Verze** | 0.2.0 (prototyp) |
+| **Verze** | 0.3.0 (prototyp) |
+| **Jazyky** | čeština, angličtina (přepíná se v Nastavení) |
 | **Engine** | Godot 4.7.2 (Standard), GDScript, renderer Compatibility |
 | **Rozlišení** | 384 × 216 px (pixel art), okno 1152 × 648, **F11** = celá obrazovka |
 | **Ovládání** | klávesnice nebo herní ovladač (Xbox / PlayStation) |
@@ -41,10 +42,30 @@ Při prvním otevření Godot chvíli importuje obrázky a zvuky. Vytvoří si p
 | Střelba (4 směry) | šipky | pravá páčka nebo Y / A / X / B |
 | EMP nálož | E nebo Shift | LB / RB nebo spouště |
 | Pauza | Esc nebo P | Start |
+| Rychlý restart (po zničení robota) | R | Select |
 | Menu | šipky + Enter, myš | D-pad / levá páčka + A |
+| Zpět v menu | Esc | B |
 | Celá obrazovka | F11 | – |
 
-Nápověda v horní liště se sama přepne podle toho, čím hráč zrovna hraje (klávesnice / ovladač).
+- Nápověda v horní liště se sama přepne podle toho, čím hráč zrovna hraje (klávesnice / ovladač).
+- Na ovladači se míří **pravou páčkou do všech směrů** (volné míření, jde vypnout v Nastavení). Na klávesnici a tlačítky Y/A/X/B se střílí do 4 stran jako v Isaacovi. Pohyb levou páčkou je plynulý: čím víc páčku vychýlíš, tím rychleji robot jede.
+- Při zásahu a po poražení bosse ovladač zavibruje (jde vypnout).
+- Klávesy i tlačítka ovladače jde **přemapovat** v Nastavení → Ovládání (vyber akci a stiskni novou klávesu / tlačítko). Směry páček zůstávají pevné.
+
+## Nastavení
+
+Hlavní menu i pauza mají tlačítko **Nastavení**. Ukládá se do `%APPDATA%\SCRAPBOT\settings.cfg` (odděleně od statistik).
+
+| Nastavení | Možnosti |
+|---|---|
+| Jazyk | čeština / angličtina (napoprvé podle jazyka Windows) |
+| Hlasitost | 0–100 % |
+| Celá obrazovka | zap / vyp (stejně jako F11) |
+| Velikost okna | 2×, 3×, 4× (768 × 432 až 1536 × 864) |
+| Otřesy obrazovky | zap / vyp – pro hráče, kterým otřesy vadí |
+| Volné míření (ovladač) | zap / vyp |
+| Vibrace (ovladač) | zap / vyp |
+| Ovládání | přemapování kláves a tlačítek, tlačítko Výchozí ovládání vše vrátí |
 
 ## Co prototyp obsahuje
 
@@ -87,6 +108,7 @@ Nápověda v horní liště se sama přepne podle toho, čím hráč zrovna hraj
   - **vzácně** z rozbité bedny (3 %) nebo za vyčištění místnosti (4 %).
 - **HUD:** články baterie (životy), šrouby, EMP nálože s proužkem nabíjení, název patra, minimapa, číslo pokusu a ukazatel života bosse.
 - **Menu:** hlavní menu (s nejhlubším dosaženým patrem), pauza a obrazovka prohry („Robot zničen“ s patrem, kam robot došel).
+- **Pohodlí:** když robot stojí u podstavce, ukáže se název a účinek předmětu (ještě než ho vezme nebo koupí). Nad zasaženým nepřítelem vyskočí číslo poškození. Pauza ukazuje ikony všech předmětů, patro a šrouby.
 - **Statistiky** pro ověření hypotéz (viz níže).
 
 ## Jak to funguje
@@ -97,7 +119,11 @@ Godot skládá hru z **uzlů** (nodes) – robot, zeď, střela i nápis jsou uz
 
 ### Autoloady
 
-`Controls`, `Stats` a `Sfx` jsou **autoloady** – skripty, které běží celou dobu a dají se zavolat odkudkoli svým jménem, například `Sfx.play("shoot")` nebo `Stats.end_run("smrt")`.
+`Settings`, `Controls`, `Stats` a `Sfx` jsou **autoloady** – skripty, které běží celou dobu a dají se zavolat odkudkoli svým jménem, například `Sfx.play("shoot")` nebo `Stats.end_run("smrt")`. `Settings` se načítá první, protože z něj ostatní berou nastavení (třeba přemapované klávesy).
+
+### Překlady (`lang.gd`)
+
+Texty v kódu jsou česky a čeština je zároveň **klíč** překladu. `lang.gd` obsahuje slovník čeština → angličtina a při startu ho předá Godotu (`TranslationServer`). Godot pak každý nápis (`Label`, `Button`) přeloží sám. Texty, které se skládají z více částí (např. „Pokus #3“), se v kódu překládají funkcí `tr("Pokus #%d") % 3`. Záložní jazyk projektu je čeština (`project.godot` → `locale/fallback`), takže česky se nic nepřekládá. Nový jazyk = nový slovník v `lang.gd`.
 
 ### Signály
 
@@ -153,11 +179,13 @@ Hra má čtyři stavy: **TITLE** (hlavní menu) → **PLAYING** (hraje se) ⇄ *
 │   ├── pickup.gd            věci na zemi (baterie, šroub, EMP)
 │   ├── item_pedestal.gd     podstavec s předmětem
 │   ├── items.gd             seznam předmětů (název, popis, ikona)
+│   ├── lang.gd              překlady (čeština → angličtina)
 │   ├── hud.gd               horní lišta
 │   ├── minimap.gd           minimapa
-│   ├── menus.gd             hlavní menu, pauza, prohra
+│   ├── menus.gd             hlavní menu, pauza, prohra, nastavení, ovládání
 │   ├── fx.gd                efekty: jiskry, výbuchy, plovoucí text
-│   ├── controls.gd          (autoload) ovládání – klávesnice a ovladač
+│   ├── settings.gd          (autoload) nastavení – jazyk, zvuk, okno, ovládání
+│   ├── controls.gd          (autoload) ovládání – klávesnice a ovladač, přemapování, vibrace
 │   ├── stats.gd             (autoload) statistiky pro hypotézy
 │   ├── sfx.gd               (autoload) přehrávání zvuků
 │   └── enemies/
@@ -189,7 +217,9 @@ Soubory `.import` a `.uid` vytváří Godot sám. Patří do gitu a nemají se m
 | ceny v obchodě | `floor_gen.gd` → `_place_items()` |
 | výdrž beden | `crate.gd` → `MAX_HP` |
 | šance na šroub z bedny | `room.gd` → `break_crate()` |
-| nový předmět | záznam v `items.gd` + účinek v `player.gd` → `apply_item()` + ikona v `assets/sprites/` |
+| nový předmět | záznam v `items.gd` + účinek v `player.gd` → `apply_item()` + ikona v `assets/sprites/` + anglický název a popis v `lang.gd` |
+| nový text v menu | česky v kódu + překlad do `lang.gd` → `EN` |
+| výchozí klávesy a tlačítka | `controls.gd` → `DEFAULTS` |
 
 ## Statistiky a hypotézy
 

@@ -127,11 +127,14 @@ func _door_assist(move: Vector2) -> void:
 	velocity += along * minf(fix.length() * 12.0, speed)        # …a posuneme robota ke středu
 
 
-## Směr střelby jen do 4 stran: vybere převládající směr ze šipek / pravé páčky.
+## Směr střelby: na klávesnici jen do 4 stran (převládající směr), na ovladači
+## s volným míření kamkoli, kam ukazuje pravá páčka.
 func _aim_direction() -> Vector2:
 	var v := Input.get_vector("shoot_left", "shoot_right", "shoot_up", "shoot_down")
 	if v == Vector2.ZERO:
 		return Vector2.ZERO
+	if Settings.free_aim and Controls.using_pad:
+		return v.normalized()
 	if absf(v.x) >= absf(v.y):
 		return Vector2(signf(v.x), 0)
 	return Vector2(0, signf(v.y))
@@ -184,6 +187,7 @@ func take_damage(amount: int) -> void:
 	cells -= amount
 	_invulnerable = 1.0
 	Sfx.play("hurt")
+	Controls.vibrate(0.5, 0.7, 0.25)
 	Fx.sparks(get_parent(), position, "turquoise", 12)
 	if room and room.has_method("shake"):
 		room.shake(3.0)

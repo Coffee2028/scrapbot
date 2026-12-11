@@ -90,6 +90,9 @@ func hit(damage: float, from_dir := Vector2.ZERO) -> void:
 	if _dead:
 		return
 	hp -= damage
+	# číslo poškození, které vyletí nad nepřítele („1.6“ s čipem, „1“ bez něj)
+	Fx.float_text(get_parent(), position + Vector2(randf_range(-4, 4), -4),
+		("%.1f" % damage).trim_suffix(".0"), Color(1.0, 0.85, 0.5), 6)
 	_flash = 0.08
 	knockback += from_dir * 60.0
 	Sfx.play("hit", -4.0)

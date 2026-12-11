@@ -7,6 +7,7 @@ const TEX_PEDESTAL := preload("res://assets/sprites/pedestal.png")
 
 var data: Dictionary          # {"id", "pos", "price"}
 var item_sprite: Sprite2D
+var _info: Label
 var _t := 0.0
 var _cooldown := 0.0
 
@@ -50,12 +51,28 @@ func _ready() -> void:
 	sshape.position = Vector2(0, 6)
 	solid.add_child(sshape)
 	add_child(solid)
+	# popis předmětu: ukáže se, když robot stojí blízko (ať ví, co bere nebo kupuje)
+	_info = Label.new()
+	_info.label_settings = Fx.small_text(Color(0.85, 0.95, 1.0), 6)
+	_info.position = Vector2(-70, -36)
+	_info.size = Vector2(140, 20)
+	_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_info.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_info.z_index = 20
+	_info.visible = false
+	add_child(_info)
 
 
 func _process(delta: float) -> void:
 	_t += delta
 	_cooldown -= delta
 	item_sprite.position.y = -7.0 + sin(_t * 3.0) * 1.5
+	var p := get_tree().get_first_node_in_group("player")
+	var near: bool = p != null and global_position.distance_to(p.global_position) < 30.0
+	if near and not _info.visible:
+		var item: Dictionary = Items.ALL[data["id"]]
+		_info.text = "%s\n%s" % [tr(item["name"]), tr(item["desc"])]
+	_info.visible = near
 
 
 func _on_body(body: Node) -> void:

@@ -1,33 +1,59 @@
 extends Node
-## Ovládání pro klávesnici i herní ovladač (rozložení Xbox / PlayStation).
+## (autoload) Ovládání pro klávesnici i herní ovladač (rozložení Xbox / PlayStation).
 ## Akce vytváříme tady v kódu, aby bylo celé ovládání vidět na jednom místě.
+## Klávesy a tlačítka jdou v Nastavení přemapovat (ukládá je settings.gd),
+## směry páček zůstávají pevné.
 ##
-## Klávesnice: WASD pohyb, šipky střelba, E = EMP nálož, Esc = pauza
-## Ovladač:    levá páčka / D-pad pohyb, pravá páčka nebo Y/A/X/B střelba,
-##             LB/RB nebo spouště = EMP, Start = pauza
+## Výchozí – klávesnice: WASD pohyb, šipky střelba, E = EMP nálož, Esc = pauza, R = rychlý restart
+##           ovladač:    levá páčka / D-pad pohyb, pravá páčka nebo Y/A/X/B střelba,
+##                       LB/RB nebo spouště = EMP, Start = pauza, Select = rychlý restart
 
 signal device_changed(using_pad: bool)
 
 const DEADZONE := 0.3
 
+# akce: [klávesy, tlačítka ovladače, směry páček]
+const DEFAULTS := {
+	"move_up": [[KEY_W], [JOY_BUTTON_DPAD_UP], [[JOY_AXIS_LEFT_Y, -1.0]]],
+	"move_down": [[KEY_S], [JOY_BUTTON_DPAD_DOWN], [[JOY_AXIS_LEFT_Y, 1.0]]],
+	"move_left": [[KEY_A], [JOY_BUTTON_DPAD_LEFT], [[JOY_AXIS_LEFT_X, -1.0]]],
+	"move_right": [[KEY_D], [JOY_BUTTON_DPAD_RIGHT], [[JOY_AXIS_LEFT_X, 1.0]]],
+	# střelba: šipky, pravá páčka, nebo tlačítka Y/A/X/B (jako v The Binding of Isaac)
+	"shoot_up": [[KEY_UP], [JOY_BUTTON_Y], [[JOY_AXIS_RIGHT_Y, -1.0]]],
+	"shoot_down": [[KEY_DOWN], [JOY_BUTTON_A], [[JOY_AXIS_RIGHT_Y, 1.0]]],
+	"shoot_left": [[KEY_LEFT], [JOY_BUTTON_X], [[JOY_AXIS_RIGHT_X, -1.0]]],
+	"shoot_right": [[KEY_RIGHT], [JOY_BUTTON_B], [[JOY_AXIS_RIGHT_X, 1.0]]],
+	"emp": [[KEY_E, KEY_SHIFT], [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER],
+		[[JOY_AXIS_TRIGGER_LEFT, 1.0], [JOY_AXIS_TRIGGER_RIGHT, 1.0]]],
+	"pause": [[KEY_ESCAPE, KEY_P], [JOY_BUTTON_START], []],
+	"restart": [[KEY_R], [JOY_BUTTON_BACK], []],
+}
+# pořadí a názvy na obrazovce Ovládání
+const LABELS := {
+	"move_up": "Pohyb nahoru", "move_down": "Pohyb dolů",
+	"move_left": "Pohyb doleva", "move_right": "Pohyb doprava",
+	"shoot_up": "Střelba nahoru", "shoot_down": "Střelba dolů",
+	"shoot_left": "Střelba doleva", "shoot_right": "Střelba doprava",
+	"emp": "EMP nálož", "pause": "Pauza", "restart": "Rychlý restart",
+}
+const PAD_NAMES := {
+	JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y",
+	JOY_BUTTON_BACK: "Select", JOY_BUTTON_START: "Start", JOY_BUTTON_GUIDE: "Home",
+	JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3",
+	JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB",
+	JOY_BUTTON_DPAD_UP: "D-pad ↑", JOY_BUTTON_DPAD_DOWN: "D-pad ↓",
+	JOY_BUTTON_DPAD_LEFT: "D-pad ←", JOY_BUTTON_DPAD_RIGHT: "D-pad →",
+}
+const ARROWS := {KEY_UP: "↑", KEY_DOWN: "↓", KEY_LEFT: "←", KEY_RIGHT: "→"}
+
 ## true, když hráč naposledy sáhl na ovladač (podle toho ukazujeme nápovědu)
 var using_pad := false
+var _pad_device := 0
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_add("move_up", [KEY_W], [JOY_BUTTON_DPAD_UP], [[JOY_AXIS_LEFT_Y, -1.0]])
-	_add("move_down", [KEY_S], [JOY_BUTTON_DPAD_DOWN], [[JOY_AXIS_LEFT_Y, 1.0]])
-	_add("move_left", [KEY_A], [JOY_BUTTON_DPAD_LEFT], [[JOY_AXIS_LEFT_X, -1.0]])
-	_add("move_right", [KEY_D], [JOY_BUTTON_DPAD_RIGHT], [[JOY_AXIS_LEFT_X, 1.0]])
-	# Střelba: šipky, pravá páčka, nebo tlačítka Y/A/X/B (jako v The Binding of Isaac)
-	_add("shoot_up", [KEY_UP], [JOY_BUTTON_Y], [[JOY_AXIS_RIGHT_Y, -1.0]])
-	_add("shoot_down", [KEY_DOWN], [JOY_BUTTON_A], [[JOY_AXIS_RIGHT_Y, 1.0]])
-	_add("shoot_left", [KEY_LEFT], [JOY_BUTTON_X], [[JOY_AXIS_RIGHT_X, -1.0]])
-	_add("shoot_right", [KEY_RIGHT], [JOY_BUTTON_B], [[JOY_AXIS_RIGHT_X, 1.0]])
-	_add("emp", [KEY_E, KEY_SHIFT], [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER],
-		[[JOY_AXIS_TRIGGER_LEFT, 1.0], [JOY_AXIS_TRIGGER_RIGHT, 1.0]])
-	_add("pause", [KEY_ESCAPE, KEY_P], [JOY_BUTTON_START], [])
+	rebuild()
 
 
 func _input(event: InputEvent) -> void:
@@ -38,21 +64,38 @@ func _input(event: InputEvent) -> void:
 		pad = true
 	elif event is InputEventKey or event is InputEventMouseButton:
 		pad = false
+	if pad and (event is InputEventJoypadButton or event is InputEventJoypadMotion):
+		_pad_device = event.device
 	if pad != using_pad:
 		using_pad = pad
 		device_changed.emit(using_pad)
 
 
+## Vytvoří všechny akce znovu – výchozí ovládání, přepsané tím, co si hráč přemapoval.
+func rebuild() -> void:
+	for action in DEFAULTS:
+		var custom: Dictionary = Settings.bindings.get(action, {})
+		_add(action, keys(action), custom.get("buttons", DEFAULTS[action][1]), DEFAULTS[action][2])
+
+
+func keys(action: String) -> Array:
+	return Settings.bindings.get(action, {}).get("keys", DEFAULTS[action][0])
+
+
+func buttons(action: String) -> Array:
+	return Settings.bindings.get(action, {}).get("buttons", DEFAULTS[action][1])
+
+
 ## Vytvoří akci a přidá k ní klávesy, tlačítka ovladače a směry páček.
-func _add(action: String, keys: Array, buttons: Array, axes: Array) -> void:
+func _add(action: String, key_list: Array, button_list: Array, axes: Array) -> void:
 	if InputMap.has_action(action):
 		InputMap.erase_action(action)
 	InputMap.add_action(action, DEADZONE)
-	for key in keys:
+	for key in key_list:
 		var e := InputEventKey.new()
 		e.physical_keycode = key
 		InputMap.action_add_event(action, e)
-	for button in buttons:
+	for button in button_list:
 		var e := InputEventJoypadButton.new()
 		e.button_index = button
 		InputMap.action_add_event(action, e)
@@ -63,8 +106,46 @@ func _add(action: String, keys: Array, buttons: Array, axes: Array) -> void:
 		InputMap.action_add_event(action, e)
 
 
-## Krátký text s ovládáním podle toho, čím hráč zrovna hraje.
+## Název první klávesy / prvního tlačítka akce, např. „E“, „↑“ nebo „LB“.
+func key_name(action: String, pad := using_pad) -> String:
+	if pad:
+		var b: Array = buttons(action)
+		return PAD_NAMES.get(b[0], "#%d" % b[0]) if not b.is_empty() else "–"
+	var k: Array = keys(action)
+	if k.is_empty():
+		return "–"
+	if ARROWS.has(k[0]):
+		return ARROWS[k[0]]
+	if DisplayServer.get_name() == "headless":       # bez okna (testy) rozložení klávesnice neznáme
+		return OS.get_keycode_string(k[0])
+	# podle rozložení klávesnice: na české QWERTZ je fyzické „Y“ klávesa Z
+	return OS.get_keycode_string(DisplayServer.keyboard_get_keycode_from_physical(k[0]))
+
+
+## Krátký text s ovládáním podle toho, čím hráč zrovna hraje (už přeložený).
 func hint() -> String:
 	if using_pad:
-		return "L páčka: pohyb   P páčka / Y A X B: střelba   LB: EMP   Start: pauza"
-	return "WASD: pohyb   Šipky: střelba   E: EMP nálož   Esc: pauza   F11: celá obrazovka"
+		return "%s: %s   %s / %s: %s   %s: EMP   %s: %s" % [
+			tr("L páčka"), tr("pohyb"), tr("P páčka"), _group(["shoot_up", "shoot_down", "shoot_left", "shoot_right"]),
+			tr("střelba"), key_name("emp"), key_name("pause"), tr("pauza")]
+	var shoot := _group(["shoot_up", "shoot_down", "shoot_left", "shoot_right"])
+	if shoot == "↑↓←→":
+		shoot = tr("Šipky")
+	return "%s: %s   %s: %s   %s: %s   %s: %s   F11: %s" % [
+		_group(["move_up", "move_left", "move_down", "move_right"]), tr("pohyb"), shoot, tr("střelba"),
+		key_name("emp"), tr("EMP nálož"), key_name("pause"), tr("pauza"), tr("celá obrazovka")]
+
+
+## Názvy několika akcí za sebou: „WASD“, nebo „Num8/Num4/…“, když jsou názvy delší.
+func _group(actions: Array) -> String:
+	var names := []
+	for a in actions:
+		names.append(key_name(a))
+	var joined := "".join(names)
+	return joined if joined.length() == names.size() else "/".join(names)
+
+
+## Krátké zavibrování ovladače (jen když hráč hraje na ovladači a má vibrace zapnuté).
+func vibrate(weak: float, strong: float, seconds: float) -> void:
+	if using_pad and Settings.vibration:
+		Input.start_joy_vibration(_pad_device, weak, strong, seconds)

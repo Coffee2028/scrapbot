@@ -64,6 +64,7 @@ func _ready() -> void:
 	menus.restart_pressed.connect(_restart)
 	menus.menu_pressed.connect(go_to_menu)
 	menus.quit_pressed.connect(func(): get_tree().quit())
+	Settings.changed.connect(_on_settings_changed)
 	go_to_menu()
 
 
@@ -78,8 +79,10 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F11:
-		var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
+		Settings.set_value("fullscreen", not Settings.fullscreen)
+		return
+	if state == State.OVER and event.is_action_pressed("restart"):
+		_restart()                      # rychlý restart po zničení robota
 		return
 	if event.is_action_pressed("pause"):
 		if state == State.PLAYING:
@@ -139,7 +142,7 @@ func go_to_menu() -> void:
 func pause() -> void:
 	state = State.PAUSED
 	get_tree().paused = true
-	menus.show_pause()
+	menus.show_pause(player)
 
 
 func resume() -> void:
@@ -149,7 +152,16 @@ func resume() -> void:
 
 
 func shake(amount: float) -> void:
-	_shake = maxf(_shake, amount)
+	if Settings.shake:
+		_shake = maxf(_shake, amount)
+
+
+## Po změně jazyka přepíšeme texty v horní liště, které se skládají z více částí.
+func _on_settings_changed() -> void:
+	if state == State.PLAYING or state == State.PAUSED:
+		hud.set_floor(level)
+		hud.set_run(Stats.run_number)
+		hud.show_hint(current == Vector2i.ZERO)
 
 
 func _clear_world() -> void:
@@ -216,6 +228,7 @@ func on_boss_appeared(boss: Node) -> void:
 
 func on_boss_defeated() -> void:
 	Sfx.play("boss_die")
+	Controls.vibrate(0.8, 1.0, 0.6)
 	shake(7.0)
 	# krátké zpomalení času, ať je vidět, jak vozík vybuchuje
 	Engine.time_scale = 0.3
@@ -226,7 +239,7 @@ func on_boss_defeated() -> void:
 
 func on_item_taken(id: String) -> void:
 	var item: Dictionary = Items.ALL[id]
-	hud.show_banner("%s\n%s" % [item["name"], item["desc"]], 2.5)
+	hud.show_banner("%s\n%s" % [tr(item["name"]), tr(item["desc"])], 2.5)
 
 
 ## Poklop: delší ztmavnutí a nové, těžší patro. Robot si nechá životy, šrouby i předměty.

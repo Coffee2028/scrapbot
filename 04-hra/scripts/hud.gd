@@ -142,7 +142,7 @@ func update_player(player: Node) -> void:
 
 
 func set_run(run_number: int) -> void:
-	run_label.text = "Pokus #%d" % run_number
+	run_label.text = tr("Pokus #%d") % run_number
 
 
 func update_map(rooms: Dictionary, current: Vector2i) -> void:

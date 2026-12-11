@@ -42,12 +42,12 @@ static func explosion(parent: Node, pos: Vector2, big := false) -> void:
 
 
 ## Text, který vyletí nahoru a zmizí (třeba „+1“ nebo „Málo šroubů“).
-static func float_text(parent: Node, pos: Vector2, text: String, color := Color.WHITE) -> void:
+static func float_text(parent: Node, pos: Vector2, text: String, color := Color.WHITE, size := 8) -> void:
 	if parent == null or not parent.is_inside_tree():
 		return
 	var label := Label.new()
 	label.text = text
-	label.label_settings = small_text(color)
+	label.label_settings = small_text(color, size)
 	label.position = pos + Vector2(-40, -14)
 	label.size = Vector2(80, 10)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -59,8 +59,10 @@ static func float_text(parent: Node, pos: Vector2, text: String, color := Color.
 	tw.tween_callback(label.queue_free)
 
 
-## Správný tvar slova: 1 šroub, 2–4 šrouby, 5 a víc šroubů.
+## Správný tvar slova: 1 šroub, 2–4 šrouby, 5 a víc šroubů (anglicky 1 screw, 2 screws).
 static func screws(n: int) -> String:
+	if Lang.is_english():
+		return "1 screw" if n == 1 else "%d screws" % n
 	if n == 1:
 		return "1 šroub"
 	if n >= 2 and n <= 4:

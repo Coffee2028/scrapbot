@@ -23,7 +23,7 @@ const CRATE_SETS := [
 
 ## Název patra pro HUD, např. „PATRO 2 · LAKOVNA“.
 static func title(level: int) -> String:
-	return "PATRO %d · %s" % [level, NAMES[(level - 1) % NAMES.size()]]
+	return Lang.t("PATRO %d · %s") % [level, Lang.t(NAMES[(level - 1) % NAMES.size()])]
 
 
 ## level = číslo patra (1, 2, 3 …), owned = předměty, které robot už má
