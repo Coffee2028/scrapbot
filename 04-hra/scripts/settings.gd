@@ -6,7 +6,8 @@ signal changed
 
 const PATH := "user://settings.cfg"
 const BASE_SIZE := Vector2i(384, 216)
-const KEYS := ["language", "volume", "fullscreen", "window_scale", "shake", "free_aim", "vibration", "bindings"]
+const KEYS := ["language", "volume", "fullscreen", "window_scale", "shake", "free_aim", "vibration",
+	"pad_layout", "bindings"]
 
 var language := ""           # "cs" nebo "en" (prázdné = podle jazyka systému)
 var volume := 0.8            # 0..1
@@ -15,6 +16,7 @@ var window_scale := 3        # okno 2×, 3× nebo 4× větší než hra
 var shake := true            # otřesy obrazovky
 var free_aim := true         # ovladač: pravá páčka míří do všech stran, ne jen do 4
 var vibration := true        # ovladač: zavibruje při zásahu
+var pad_layout := "isaac"    # ovladač: "isaac" (střílí i Y/A/X/B) nebo "sticks" (střílí jen pravá páčka)
 var bindings := {}           # přemapované ovládání: {"akce": {"keys": [...], "buttons": [...]}}
 
 

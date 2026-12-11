@@ -31,6 +31,13 @@ const DEFAULTS := {
 	"pause": [[KEY_ESCAPE, KEY_P], [JOY_BUTTON_START], []],
 	"restart": [[KEY_R], [JOY_BUTTON_BACK], []],
 }
+# rozložení ovladače „Páčky“: střílí se jen pravou páčkou, tlačítka Y/A/X/B jsou volná
+# (A = vzít / koupit, B = EMP). Co tu není, je stejné jako ve výchozím rozložení „Isaac“.
+const PAD_STICKS := {
+	"shoot_up": [], "shoot_down": [], "shoot_left": [], "shoot_right": [],
+	"emp": [JOY_BUTTON_B, JOY_BUTTON_LEFT_SHOULDER],
+	"interact": [JOY_BUTTON_A, JOY_BUTTON_RIGHT_SHOULDER],
+}
 # pořadí a názvy na obrazovce Ovládání
 const LABELS := {
 	"move_up": "Pohyb nahoru", "move_down": "Pohyb dolů",
@@ -77,8 +84,7 @@ func _input(event: InputEvent) -> void:
 ## Vytvoří všechny akce znovu – výchozí ovládání, přepsané tím, co si hráč přemapoval.
 func rebuild() -> void:
 	for action in DEFAULTS:
-		var custom: Dictionary = Settings.bindings.get(action, {})
-		_add(action, keys(action), custom.get("buttons", DEFAULTS[action][1]), DEFAULTS[action][2])
+		_add(action, keys(action), buttons(action), DEFAULTS[action][2])
 
 
 func keys(action: String) -> Array:
@@ -86,7 +92,10 @@ func keys(action: String) -> Array:
 
 
 func buttons(action: String) -> Array:
-	return Settings.bindings.get(action, {}).get("buttons", DEFAULTS[action][1])
+	var default: Array = DEFAULTS[action][1]
+	if Settings.pad_layout == "sticks":
+		default = PAD_STICKS.get(action, default)
+	return Settings.bindings.get(action, {}).get("buttons", default)
 
 
 ## Vytvoří akci a přidá k ní klávesy, tlačítka ovladače a směry páček.
@@ -128,9 +137,11 @@ func key_name(action: String, pad := using_pad) -> String:
 ## Krátký text s ovládáním podle toho, čím hráč zrovna hraje (už přeložený).
 func hint() -> String:
 	if using_pad:
-		return "%s: %s   %s / %s: %s   %s: EMP   %s: %s" % [
-			tr("L páčka"), tr("pohyb"), tr("P páčka"), _group(["shoot_up", "shoot_down", "shoot_left", "shoot_right"]),
-			tr("střelba"), key_name("emp"), key_name("pause"), tr("pauza")]
+		var aim := tr("P páčka")
+		if not buttons("shoot_up").is_empty():      # rozložení „Isaac“: střílí i Y/A/X/B
+			aim += " / " + _group(["shoot_up", "shoot_down", "shoot_left", "shoot_right"])
+		return "%s: %s   %s: %s   %s: EMP   %s: %s" % [
+			tr("L páčka"), tr("pohyb"), aim, tr("střelba"), key_name("emp"), key_name("pause"), tr("pauza")]
 	var shoot := _group(["shoot_up", "shoot_down", "shoot_left", "shoot_right"])
 	if shoot == "↑↓←→":
 		shoot = tr("Šipky")

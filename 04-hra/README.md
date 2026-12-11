@@ -51,6 +51,7 @@ Při prvním otevření Godot chvíli importuje obrázky a zvuky. Vytvoří si p
 - Nápověda v horní liště se sama přepne podle toho, čím hráč zrovna hraje (klávesnice / ovladač).
 - Na ovladači se míří **pravou páčkou do všech směrů** (volné míření, jde vypnout v Nastavení). Na klávesnici a tlačítky Y/A/X/B se střílí do 4 stran jako v Isaacovi. Pohyb levou páčkou je plynulý: čím víc páčku vychýlíš, tím rychleji robot jede.
 - Při zásahu a po poražení bosse ovladač zavibruje (jde vypnout).
+- **Rozložení ovladače** (Nastavení): **Isaac** – střílí pravá páčka i Y/A/X/B, LB = EMP, RB = vzít / koupit; **Páčky** – střílí jen pravá páčka, A = vzít / koupit, B = EMP (LB / RB fungují taky).
 - Klávesy i tlačítka ovladače jde **přemapovat** v Nastavení → Ovládání (vyber akci a stiskni novou klávesu / tlačítko). Směry páček zůstávají pevné.
 
 ## Nastavení
@@ -66,6 +67,7 @@ Hlavní menu i pauza mají tlačítko **Nastavení**. Ukládá se do `%APPDATA%\
 | Otřesy obrazovky | zap / vyp – pro hráče, kterým otřesy vadí |
 | Volné míření (ovladač) | zap / vyp |
 | Vibrace (ovladač) | zap / vyp |
+| Rozložení ovladače | Isaac / Páčky (viz Ovládání) |
 | Ovládání | přemapování kláves a tlačítek, tlačítko Výchozí ovládání vše vrátí |
 
 ## Co prototyp obsahuje

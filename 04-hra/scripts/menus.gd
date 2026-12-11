@@ -167,9 +167,9 @@ func _open_settings(back: Callable) -> void:
 ## aby se hned ukázala nová hodnota i nový jazyk)
 func show_settings(focus := 0) -> void:
 	var box := _new_screen(Color(0.03, 0.035, 0.05, 0.94))
+	box.add_theme_constant_override("separation", 1)     # 10 řádků se musí vejít na výšku
 	_back = _settings_back
-	_text(box, "NASTAVENÍ", 16, TURQUOISE)
-	_spacer(box, 4)
+	_text(box, "NASTAVENÍ", 12, TURQUOISE)
 	var rows: Array[Control] = []
 	rows.append(_setting(box, rows.size(), "JAZYK", "ČEŠTINA" if Settings.language == "cs" else "ENGLISH",
 		func(): Settings.set_value("language", "en" if Settings.language == "cs" else "cs")))
@@ -184,6 +184,10 @@ func show_settings(focus := 0) -> void:
 		func(): Settings.set_value("free_aim", not Settings.free_aim)))
 	rows.append(_setting(box, rows.size(), "VIBRACE (OVLADAČ)", _on_off(Settings.vibration),
 		func(): Settings.set_value("vibration", not Settings.vibration)))
+	rows.append(_setting(box, rows.size(), "ROZLOŽENÍ OVLADAČE", "ISAAC" if Settings.pad_layout == "isaac" else "PÁČKY",
+		func():
+			Settings.set_value("pad_layout", "sticks" if Settings.pad_layout == "isaac" else "isaac")
+			Controls.rebuild()))
 	var controls := _button(box, "OVLÁDÁNÍ", Signal())
 	controls.pressed.connect(show_controls)
 	rows.append(controls)
@@ -235,7 +239,7 @@ func _volume_row(box: Control) -> Control:
 
 func show_controls(focus := 0) -> void:
 	var box := _new_screen(Color(0.03, 0.035, 0.05, 0.94))
-	_back = show_settings.bind(7)          # zpátky na řádek OVLÁDÁNÍ (sedmý řádek nastavení)
+	_back = show_settings.bind(8)          # zpátky na řádek OVLÁDÁNÍ (devátý řádek nastavení)
 	_text(box, "OVLÁDÁNÍ", 10, TURQUOISE)
 	var grid := GridContainer.new()
 	grid.columns = 3
