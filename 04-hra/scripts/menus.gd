@@ -104,7 +104,7 @@ func show_title() -> void:
 		info += "   ·   " + tr("Nejlepší známka: %s") % Stats.GRADES[Stats.records["grade"]]
 	_text(box, info, 6, Color(0.5, 0.55, 0.62))
 	_text(box, Controls.hint(), 6, Color(0.5, 0.55, 0.62))
-	_footer(tr("Prototyp") + " v0.5  ·  4ITE PHR  ·  Jakub Steinz (Coffee2028)")
+	_footer(tr("Prototyp") + " v0.6  ·  4ITE PHR  ·  Jakub Steinz (Coffee2028)")
 	play.grab_focus()
 
 

@@ -2,7 +2,7 @@
 
 [← Zpět na hlavní stránku](../README.md)
 
-**Stav:** prototypové assety pro verzi 0.5.
+**Stav:** prototypové assety pro verzi 0.6.
 
 Všechny obrázky a zvuky v prototypu jsou vlastní. Nejsou stažené odjinud – vytvářejí je dva skripty v Pythonu ve složce [`nastroje/`](nastroje). Proto nejsou potřeba žádné licence třetích stran a assety spadají pod [MIT licenci](../LICENSE) projektu.
 

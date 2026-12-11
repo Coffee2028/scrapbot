@@ -1,4 +1,4 @@
-# Dotazník pro testery – SCRAPBOT v0.5
+# Dotazník pro testery – SCRAPBOT v0.6
 
 [← Zpět na testování](README.md) · [English version](questionnaire_en.md)
 

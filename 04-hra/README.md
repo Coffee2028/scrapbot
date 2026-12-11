@@ -6,7 +6,7 @@ Hratelný prototyp SCRAPBOTu v Godotu 4. Patra se náhodně generují a jdou don
 
 | | |
 |---|---|
-| **Verze** | 0.5.0 (prototyp) |
+| **Verze** | 0.6.0 (prototyp) |
 | **Jazyky** | čeština, angličtina (přepíná se v Nastavení) |
 | **Engine** | Godot 4.7.2 (Standard), GDScript, renderer Compatibility |
 | **Rozlišení** | 384 × 216 px (pixel art), okno 1152 × 648, **F11** = celá obrazovka |
