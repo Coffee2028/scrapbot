@@ -14,6 +14,14 @@ var from_player := true
 var homing := 0.0        # jak silně se stáčí k nepříteli (0 = vůbec)
 var texture: Texture2D   # jiný vzhled nepřátelské střely (barva, oheň); null = obyčejná
 var puddle := false      # kapka barvy od Stříkače: po zániku nechá na zemi kaluž
+# schopnosti z předmětů (jen střely robota)
+var pierce := 0          # vrtací hrot: kolika nepřáteli ještě proletí
+var ricochet := 0        # skákající jiskra: kolikrát ještě skočí k dalšímu nepříteli
+var bounce := 0          # gumové pouzdro: kolikrát se ještě odrazí od zdi
+var blast := 0           # výbušné jádro: síla výbuchu při zásahu (počet kusů)
+var crit := 0.0          # zaměřovací brýle: šance na dvojnásobné poškození
+var _hit_list := []      # nepřátelé, které už tahle střela trefila (průraz je netrefí znovu)
+const INSIDE := Rect2(19, 19, 234, 138)   # vnitřek místnosti zmenšený o poloměr střely
 var _done := false
 
 
@@ -49,20 +57,32 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	if homing > 0.0:
-		var target := _nearest_enemy()
+		var target := _nearest_enemy(110.0)
 		if target:
-			var wanted := (target.global_position - global_position).normalized() * velocity.length()
-			velocity = velocity.lerp(wanted, clampf(homing * delta, 0.0, 1.0))
+			# střela se jen OTÁČÍ, rychlost zůstává stejná (dřív se „lerpem“ mohla zabrzdit až na nulu)
+			var turn := homing * 0.6 * delta
+			velocity = velocity.rotated(clampf(velocity.angle_to(target.global_position - global_position), -turn, turn))
 	position += velocity * delta
+	if bounce > 0 and not INSIDE.has_point(position):      # gumové pouzdro: odraz od zdi
+		if position.x < INSIDE.position.x or position.x > INSIDE.end.x:
+			velocity.x = -velocity.x
+		if position.y < INSIDE.position.y or position.y > INSIDE.end.y:
+			velocity.y = -velocity.y
+		position = position.clamp(INSIDE.position, INSIDE.end)
+		bounce -= 1
+		life = maxf(life, 0.3)
 	life -= delta
 	if life <= 0.0:
 		pop()
 
 
-func _nearest_enemy() -> Node2D:
+## Nejbližší nepřítel, kterého jde trefit (ne teleportující se jiskra, ne už trefený).
+func _nearest_enemy(max_dist: float) -> Node2D:
 	var best: Node2D = null
-	var best_d := 110.0
+	var best_d := max_dist
 	for e in get_tree().get_nodes_in_group("enemies"):
+		if not e.is_active() or e in _hit_list:
+			continue
 		var d := global_position.distance_to(e.global_position)
 		if d < best_d:
 			best = e
@@ -73,13 +93,45 @@ func _nearest_enemy() -> Node2D:
 func _on_body_entered(body: Node) -> void:
 	if _done:
 		return
-	if from_player and body.has_method("hit"):
-		if body.is_in_group("enemies"):
-			Stats.hits += 1
+	if from_player and body.is_in_group("enemies"):
+		if body in _hit_list:                 # průraz: tohohle už jsme trefili, letíme dál
+			return
+		Stats.hits += 1
+		_hit_list.append(body)
+		var dmg := damage
+		if randf() < crit:                    # kritický zásah
+			dmg *= 2.0
+			Fx.float_text(get_parent(), position + Vector2(0, -10), tr("KRIT!"), Color(1.0, 0.9, 0.2), 6)
+			Fx.sparks(get_parent(), position, "yellow", 8, 80.0)
+		body.hit(dmg, velocity.normalized())
+		if blast > 0:
+			_explode(dmg)
+		if ricochet > 0:                      # skok k dalšímu nepříteli
+			var next := _nearest_enemy(120.0)
+			if next:
+				ricochet -= 1
+				velocity = (next.global_position - global_position).normalized() * velocity.length()
+				life = maxf(life, 0.5)
+				return
+		if pierce > 0:
+			pierce -= 1
+			return
+	elif from_player and body.has_method("hit"):
 		body.hit(damage, velocity.normalized())
 	elif not from_player and body.has_method("take_damage"):
 		body.take_damage(1)
 	pop()
+
+
+## Výbušné jádro: malý výbuch, který zraní ostatní nepřátele okolo (polovinou poškození).
+## Projde i štítem, stejně jako EMP.
+func _explode(dmg: float) -> void:
+	var r := 14.0 + 4.0 * blast
+	Fx.sparks(get_parent(), position, "orange", 6 + 2 * blast, 60.0 + 10.0 * blast)
+	Sfx.play("explode", -14.0)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e not in _hit_list and e.global_position.distance_to(global_position) <= r:
+			e.hit(dmg * 0.5, global_position.direction_to(e.global_position), true)
 
 
 ## Zánik střely s malým zábleskem.

@@ -187,9 +187,12 @@ func show_game_over() -> void:
 		for c in cells:
 			c.modulate.a = 0.0
 	if not Stats.items_taken.is_empty():
-		var names := []
+		var counts := {}                  # „Optická čočka ×6“ místo šesti stejných jmen
 		for n in Stats.items_taken:
-			names.append(tr(n))
+			counts[n] = counts.get(n, 0) + 1
+		var names := []
+		for n in counts:
+			names.append(tr(n) + (" ×%d" % counts[n] if counts[n] > 1 else ""))
 		var l := _text(box, tr("Předměty: ") + ", ".join(names), 6, Color(0.6, 0.65, 0.72))
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # s hodně předměty by se nevešly
 	_spacer(box, 4)

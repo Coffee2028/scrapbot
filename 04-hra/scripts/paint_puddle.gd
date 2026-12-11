@@ -21,6 +21,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	life -= delta
+	queue_redraw()
 	if life < 1.0:
 		modulate.a = 0.85 * maxf(life, 0.0)       # zasychá
 	if life <= 0.0:
@@ -29,3 +30,9 @@ func _physics_process(delta: float) -> void:
 	var p := get_tree().get_first_node_in_group("player")
 	if p and life > 0.5 and global_position.distance_to(p.global_position) < 9.0:
 		p.slow = 0.15
+
+
+## Světlý obrys kolem kaluže, který pomalu pulzuje, aby byla na tmavé podlaze dobře vidět.
+func _draw() -> void:
+	var a := 0.45 + 0.3 * sin(life * 6.0)
+	draw_arc(Vector2.ZERO, 8.5, 0.0, TAU, 20, Color(1.0, 0.6, 0.85, a), 1.0)

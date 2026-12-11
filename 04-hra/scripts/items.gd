@@ -58,6 +58,37 @@ const ALL := {
 		"desc": "Při zásahu robot vystřelí kruh střel",
 		"icon": preload("res://assets/sprites/item_armor.png"),
 	},
+	# --- verze 0.5 ---
+	"drill": {
+		"name": "Vrtací hrot",
+		"desc": "Střely prorazí nepřítele a letí dál",
+		"icon": preload("res://assets/sprites/item_drill.png"),
+	},
+	"arc": {
+		"name": "Skákající jiskra",
+		"desc": "Po zásahu střela skočí k dalšímu nepříteli",
+		"icon": preload("res://assets/sprites/item_arc.png"),
+	},
+	"rubber": {
+		"name": "Gumové pouzdro",
+		"desc": "Střely se odrazí od zdi",
+		"icon": preload("res://assets/sprites/item_rubber.png"),
+	},
+	"blast": {
+		"name": "Výbušné jádro",
+		"desc": "Zásah vybuchne a zraní nepřátele okolo",
+		"icon": preload("res://assets/sprites/item_blast.png"),
+	},
+	"goggles": {
+		"name": "Zaměřovací brýle",
+		"desc": "Šance na dvojnásobné poškození",
+		"icon": preload("res://assets/sprites/item_goggles.png"),
+	},
+	"amp": {
+		"name": "Zesilovač EMP",
+		"desc": "Větší výbuch EMP a rychlejší nabíjení",
+		"icon": preload("res://assets/sprites/item_amp.png"),
+	},
 }
 
 

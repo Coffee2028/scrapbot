@@ -50,6 +50,7 @@ Základní dlaždice má 16 × 16 px. Hra běží v rozlišení 384 × 216 px a 
 | `pickup_battery.png`, `pickup_screw.png`, `pickup_emp.png` | 8–12 px | věci na zemi |
 | `item_fan.png`, `item_coil.png`, `item_chip.png`, `item_battery.png`, `item_relay.png` | 16 × 16 | ikony předmětů |
 | `item_charger.png`, `item_spring.png`, `item_lens.png`, `item_splitter.png`, `item_magnet.png`, `item_armor.png` | 16 × 16 | ikony předmětů z verze 0.2 |
+| `item_drill.png`, `item_arc.png`, `item_rubber.png`, `item_blast.png`, `item_goggles.png`, `item_amp.png` | 16 × 16 | ikony předmětů z verze 0.5 (kreslené čarami přes `item_icon()`) |
 | `player_anim.png` | 64 × 16 (4 snímky) | animace robota: stání, mrknutí, 2 kroky |
 | `drone_anim.png` | 32 × 16 (2 snímky) | dron s točící se vrtulí |
 | `cart_anim.png` | 32 × 16 (2 snímky) | vozík s jedoucími pásy |
@@ -59,7 +60,7 @@ Základní dlaždice má 16 × 16 px. Hra běží v rozlišení 384 × 216 px a 
 | `04-hra/icon.png` | 64 × 64 | ikona hry |
 | `floor_lakovna.png`, `floor_slevarna.png`, `floor_jadro.png` | 240 × 144 | podlaha dalších pater – jeden velký obrázek přes celou místnost, aby se vzor neopakoval |
 | `wall_lakovna.png`, `wall_slevarna.png`, `wall_jadro.png` | 16 × 16 | zdi dalších pater (přebarvená zeď Skladu s detaily: potůčky barvy, žhavá spára, světýlka) |
-| `decor_sklad.png`, `decor_lakovna.png`, `decor_slevarna.png`, `decor_jadro.png` | 64 × 16 (4 obrázky) | ozdoby na podlahu: olej, palety, kaluže barvy, plechovky, praskliny, mříže, kabely … |
+| `decor_sklad.png`, `decor_lakovna.png`, `decor_slevarna.png`, `decor_jadro.png` | 64 × 16 (4 obrázky) | ozdoby na podlahu: olej, palety, odtokové mřížky, kaluže barvy, plechovky, praskliny, mříže, kabely … |
 | `sprayer_anim.png`, `bomber_anim.png` | 32 × 16 (2 snímky) | Stříkač a Sprejovka (Lakovna) |
 | `blob_anim.png`, `ladle_anim.png` | 32 × 16 (2 snímky) | Tavenina a Licí robot (Slévárna) |
 | `shield_anim.png`, `spark_anim.png` | 32 × 16 (2 snímky) | Štítový dron a Jiskra (Jádro) |

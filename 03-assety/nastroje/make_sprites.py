@@ -785,7 +785,8 @@ a = lambda c, al: c[:3] + (al,)
 decor('decor_sklad', [
     lambda d: d.ellipse([2, 5, 13, 11], fill=(16, 16, 20, 150)),                  # olejová skvrna
     lambda d: [d.rectangle([1, y, 14, y + 2], fill=PAL['B'], outline=PAL['k']) for y in (3, 7, 11)],  # paleta
-    lambda d: [d.line([x, 15, x + 6, 9], fill=PAL['y'], width=2) for x in (0, 6)],  # žlutý pruh
+    lambda d: (d.rectangle([3, 3, 12, 12], fill=(24, 26, 32, 255), outline=PAL['k']),
+               [d.line([x, 4, x, 11], fill=PAL['g']) for x in (5, 8, 11)]),     # odtoková mřížka (dřív žlutý pruh – vypadal jako zrychlovač)
     lambda d: (d.rectangle([5, 7, 6, 8], fill=PAL['G']), d.rectangle([10, 4, 11, 5], fill=PAL['h']),
                d.rectangle([8, 11, 9, 12], fill=PAL['g'])),                       # šroubky
 ])
@@ -1098,6 +1099,44 @@ def _boss_pillar():
 _left = _boss_pillar()
 _right = [r[::-1] for r in _left]
 grid('door_boss_frame', [a + '.' * 16 + b for a, b in zip(_left, _right)])
+
+# ---------- verze 0.5: nové předměty (kreslené čarami, 16 × 16) ----------
+def item_icon(name, paint):
+    img = Image.new('RGBA', (16, 16), PAL['.'])
+    paint(ImageDraw.Draw(img))
+    img.save(OUT / f"{name}.png")
+
+
+# Vrtací hrot (průrazné střely): ocelový vrták se žlutou špičkou
+item_icon('item_drill', lambda d: (
+    d.polygon([(2, 8), (6, 4), (13, 7), (15, 8), (13, 9), (6, 12)], fill=PAL['G'], outline=PAL['k']),
+    d.line([(6, 6), (12, 8)], fill=PAL['h']), d.line([(5, 9), (9, 7)], fill=PAL['g']), d.line([(8, 11), (12, 8)], fill=PAL['g']),
+    d.point([(14, 8), (13, 8)], fill=PAL['y']), d.rectangle([0, 6, 2, 10], fill=PAL['O'], outline=PAL['k'])))
+# Skákající jiskra (odražení k dalšímu nepříteli): klikatý blesk mezi dvěma body
+item_icon('item_arc', lambda d: (
+    d.ellipse([0, 10, 5, 15], fill=PAL['o'], outline=PAL['k']), d.ellipse([10, 0, 15, 5], fill=PAL['o'], outline=PAL['k']),
+    d.line([(4, 11), (7, 7), (6, 6), (9, 4), (11, 4)], fill=PAL['k'], width=3),
+    d.line([(4, 11), (7, 7), (6, 6), (9, 4), (11, 4)], fill=PAL['t'], width=1)))
+# Gumové pouzdro (odraz od zdí): náboj v gumovém kroužku a šipka odrazu
+item_icon('item_rubber', lambda d: (
+    d.rectangle([0, 0, 1, 15], fill=PAL['G']), d.line([(1, 0), (1, 15)], fill=PAL['k']),
+    d.line([(14, 2), (3, 8), (14, 14)], fill=PAL['y'], width=1),
+    d.ellipse([7, 5, 15, 11], fill=PAL['l'], outline=PAL['k']), d.ellipse([9, 7, 13, 9], fill=PAL['t'])))
+# Výbušné jádro (výbuch při zásahu): červená koule s doutnákem
+item_icon('item_blast', lambda d: (
+    d.ellipse([2, 4, 13, 15], fill=PAL['F'], outline=PAL['k']), d.ellipse([4, 6, 7, 9], fill=PAL['f']),
+    d.rectangle([7, 2, 9, 4], fill=PAL['G'], outline=PAL['k']), d.line([(9, 2), (12, 0)], fill=PAL['h']),
+    d.point([(13, 0), (12, 1), (14, 1)], fill=PAL['y'])))
+# Zaměřovací brýle (kritické zásahy): brýle s červenými skly
+item_icon('item_goggles', lambda d: (
+    d.line([(0, 7), (15, 7)], fill=PAL['k'], width=2),
+    d.ellipse([1, 4, 7, 11], fill=PAL['r'], outline=PAL['k']), d.ellipse([8, 4, 14, 11], fill=PAL['r'], outline=PAL['k']),
+    d.point([(3, 6), (10, 6)], fill=PAL['w']), d.line([(6, 7), (9, 7)], fill=PAL['G'])))
+# Zesilovač EMP (větší dosah, rychlejší nabíjení): fialová cívka s vlnami
+item_icon('item_amp', lambda d: (
+    d.arc([0, 0, 15, 15], 200, 340, fill=PAL['p']), d.arc([3, 3, 12, 12], 200, 340, fill=PAL['P']),
+    d.rectangle([5, 7, 10, 14], fill=PAL['P'], outline=PAL['k']), d.line([(6, 9), (9, 9)], fill=PAL['p']),
+    d.line([(6, 11), (9, 11)], fill=PAL['p']), d.point([(7, 6), (8, 6)], fill=PAL['w'])))
 
 # ikona hry: robot, 4x zvětšený, na tmavém pozadí
 robot = Image.open(OUT / 'player.png')

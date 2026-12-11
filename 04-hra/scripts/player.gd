@@ -11,7 +11,7 @@ const EMP_SCRIPT := preload("res://scripts/emp.gd")
 const BODY_OFFSET := Vector2(0, 2)   # tělo (kolize) je o 2 px níž než střed obrázku
 
 # --- vlastnosti, které mění předměty ---
-var speed := 85.0
+var speed := 94.0
 var fire_delay := 0.34       # sekundy mezi výstřely
 var damage := 1.0
 var shot_speed := 170.0
@@ -23,6 +23,12 @@ var multishot := 1           # rozbočovač: kolik střel vyletí najednou
 var magnet := false          # magnet na šrouby
 var armor := false           # reaktivní pancíř
 var emp_recharge := 8.0      # za kolik sekund se nabije EMP nálož (rychlonabíječka zkracuje)
+var pierce := 0              # vrtací hrot
+var ricochet := 0            # skákající jiskra
+var bounce := 0              # gumové pouzdro
+var blast := 0               # výbušné jádro
+var crit := 0.0              # zaměřovací brýle (šance 0..1)
+var emp_size := 1.0          # zesilovač EMP (násobek dosahu)
 
 # --- zdroje ---
 var max_cells := 3
@@ -159,11 +165,22 @@ func _shoot(dir: Vector2) -> void:
 	var vel := dir * spd + velocity * 0.25   # střela si „vezme“ trochu rychlosti robota
 	for i in multishot:                      # rozbočovač: vějíř střel
 		var a := (i - (multishot - 1) / 2.0) * 0.2
-		room.add_child(Bullet.new().setup(start, vel.rotated(a), dmg, shot_life, true, homing, size))
+		_bullet(start, vel.rotated(a), dmg, size)
 	if random_shots and randf() < 0.15:  # občas relé vystřelí rovnou tři
 		for a in [-0.25, 0.25]:
-			room.add_child(Bullet.new().setup(start, vel.rotated(a), dmg, shot_life, true, homing, size))
+			_bullet(start, vel.rotated(a), dmg, size)
 	Sfx.play("shoot", -8.0)
+
+
+## Jedna střela robota se všemi schopnostmi z předmětů.
+func _bullet(start: Vector2, vel: Vector2, dmg: float, size: float) -> void:
+	var b := Bullet.new().setup(start, vel, dmg, shot_life, true, homing, size)
+	b.pierce = pierce
+	b.ricochet = ricochet
+	b.bounce = bounce
+	b.blast = blast
+	b.crit = crit
+	room.add_child(b)
 
 
 ## Nejdřív se použije nabíjecí nálož, a když se ještě nabíjí, tak nálož navíc.
@@ -179,6 +196,7 @@ func _drop_emp() -> void:
 	_emp_gap = 0.5
 	stats_changed.emit()
 	var emp := EMP_SCRIPT.new()
+	emp.radius *= emp_size
 	emp.position = position
 	room.add_child(emp)
 
@@ -262,4 +280,18 @@ func apply_item(id: String) -> void:
 			magnet = true
 		"armor":
 			armor = true
+		# --- verze 0.5 ---
+		"drill":
+			pierce += 1
+		"arc":
+			ricochet += 1
+		"rubber":
+			bounce += 1
+		"blast":
+			blast += 1
+		"goggles":
+			crit = minf(crit + 0.1, 0.5)
+		"amp":
+			emp_size = minf(emp_size * 1.25, 2.0)
+			emp_recharge = maxf(emp_recharge * 0.8, 2.0)
 	stats_changed.emit()

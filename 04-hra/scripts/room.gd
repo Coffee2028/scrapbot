@@ -45,6 +45,7 @@ const RARE_ITEM_ROOM := 0.02     # šance na předmět za vyčištění místnos
 const RARE_ITEM_CRATE := 0.015   # šance na předmět z rozbité bedny
 
 var data: Dictionary
+var _hatch: Area2D             # poklop do dalšího patra (po poražení bosse)
 var theme: Dictionary      # vzhled patra (floor_theme.gd)
 var player: Node2D
 var game: Node
@@ -371,7 +372,7 @@ func _blocked(pos: Vector2) -> bool:
 
 func _add_hatch() -> void:
 	var hatch := Area2D.new()
-	hatch.position = Vector2(136, 88)
+	hatch.position = Vector2(136, 104)
 	hatch.collision_layer = 32
 	hatch.collision_mask = 2
 	var s := Sprite2D.new()
@@ -383,10 +384,18 @@ func _add_hatch() -> void:
 	r.size = Vector2(10, 10)
 	shape.shape = r
 	hatch.add_child(shape)
-	hatch.body_entered.connect(func(body):
-		if body == player:
-			hatch_entered.emit())
 	add_child(hatch)
+	# sestoupit se dá jen tlačítkem „vzít“ (F / RB), ať robot nespadne dolů omylem při sbírání odměny
+	var hint := Label.new()
+	hint.label_settings = Fx.small_text(Color(0.85, 0.95, 1.0), 6)
+	hint.position = Vector2(-50, -22)
+	hint.size = Vector2(100, 10)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.z_index = 20
+	hint.visible = false
+	hatch.add_child(hint)
+	hatch.set_meta("hint", hint)
+	_hatch = hatch
 
 
 # ---------- události ----------
@@ -450,7 +459,7 @@ func _after_boss() -> void:
 	data["hatch"] = true
 	_add_hatch()
 	if data.has("boss_item"):           # odměna za bosse: předmět zdarma nad poklopem
-		spawn_item(Vector2(136, 56), data["boss_item"])
+		spawn_item(Vector2(136, 48), data["boss_item"])
 		data.erase("boss_item")
 	cleared.emit()
 
@@ -466,3 +475,16 @@ func _on_item_taken(ped: Node2D) -> void:
 				other.queue_free()
 	if game and game.has_method("on_item_taken"):
 		game.on_item_taken(ped.data["id"])
+
+
+## Poklop: když u něj robot stojí, ukáže se nápověda; tlačítkem „vzít“ sestoupí.
+func _process(_delta: float) -> void:
+	if _hatch == null or player == null:
+		return
+	var hint: Label = _hatch.get_meta("hint")
+	var near := _hatch.global_position.distance_to(player.global_position) < 16.0
+	if near and not hint.visible:
+		hint.text = tr("%s: sestoupit") % Controls.key_name("interact")
+	hint.visible = near
+	if near and not player.is_dead() and Input.is_action_just_pressed("interact"):
+		hatch_entered.emit()

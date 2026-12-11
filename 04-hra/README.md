@@ -97,7 +97,7 @@ Hlavní menu i pauza mají tlačítko **Nastavení**. Ukládá se do `%APPDATA%\
 | Sprejovka | Lakovna | 2 | rozběhne se k robotovi, zabliká a vybuchne do kruhu kapek; když ji robot rozstřílí dřív, zůstane jen kaluž |
 | Tavenina | Slévárna | 5 | poskakuje k robotovi; po zničení se rozpadne na dvě malé, rychlejší kapky |
 | Licí robot | Slévárna | 6 | hází pánev roztaveného kovu na místo, kde robot stojí (kroužek ukáže dopad), po dopadu se rozletí kruh žhavých kapek |
-| Štítový dron | Jádro | 5 | krouží kolem robota a míří na něj štítem; zepředu ho střely netrefí, je potřeba ho obejít (EMP projde vždy) |
+| Štítový dron | Jádro | 5 | krouží kolem robota a pomalu na něj otáčí štít; zepředu ho střely netrefí, je potřeba ho obejít. Štít po 10 zásazích praskne a za 4 s se obnoví (EMP a výbuchy projdou vždy) |
 | Jiskra | Jádro | 2,5 | vystřelí trojici střel a teleportuje se kousek od robota (nové místo bliká); když je pryč, nejde trefit |
 | **Kladivo** (boss) | Sklad | 45 | vysokozdvižný vozík: najíždí na robota, po nárazu do zdi rozhází kruh střel, mezi nájezdy střílí vějíře |
 | **Lakýrník** (boss) | Lakovna | 55 | přejede pistolí obloukem kapek, hází plechovky barvy (kaluže), prudce se přesune a nechá za sebou pruh barvy |
@@ -110,12 +110,12 @@ Hlavní menu i pauza mají tlačítko **Nastavení**. Ukládá se do `%APPDATA%\
 - **Věci na zemi:** článek baterie (+1 život), šroub (peníze), EMP nálož (nálož navíc).
 - **Bedny:** robot je rozstřílí (dva obyčejné zásahy, po prvním praskne) nebo rozbije EMP nálož. Občas z nich vypadne šroub. Střely nepřátel se o bedny jen zastaví, takže slouží jako kryt.
 - **EMP nálož:** po chvíli vybuchne, zraní nepřátele v okolí a rozbije bedny v dosahu. Robot má vždy jednu **nabíjecí nálož** – po použití se 8 sekund nabíjí (fialový proužek pod ikonou v horní liště). Nálože sebrané ze země nebo koupené v obchodě jsou navíc a nenabíjejí se. Mezi dvěma náložemi je krátká pauza.
-- **11 předmětů** (vylepšení robota). Přednostně se nabízejí ty, které robot ještě nemá; v hlubokých patrech se můžou opakovat a jejich účinky se sčítají, ale stejný předmět se nabídne potřetí jen tehdy, když už není z čeho vybírat:
+- **17 předmětů** (vylepšení robota). Přednostně se nabízejí ty, které robot ještě nemá; v hlubokých patrech se můžou opakovat a jejich účinky se sčítají, ale stejný předmět se nabídne potřetí jen tehdy, když už není z čeho vybírat:
 
 | Předmět | Účinek |
 |---|---|
 | Turbo ventilátor | rychlejší střelba |
-| Magnetická cívka | střely se stáčejí k nepřátelům |
+| Magnetická cívka | střely se stáčejí k nepřátelům (jen se otáčejí, rychlost zůstává) |
 | Přetaktovaný čip | větší poškození, ale robot je pomalejší |
 | Záložní baterie | jeden článek baterie navíc (a doplní všechny) |
 | Zaseknuté relé | každý výstřel je jiný (rychlost, velikost, poškození) |
@@ -125,13 +125,19 @@ Hlavní menu i pauza mají tlačítko **Nastavení**. Ukládá se do `%APPDATA%\
 | Rozbočovač | trojitá střela, ale pomalejší střelba |
 | Magnet na šrouby | věci na zemi v okolí se přitahují k robotovi |
 | Reaktivní pancíř | při zásahu robot vystřelí kruh 8 střel |
+| Vrtací hrot | střela proletí nepřítelem a letí dál (+1 nepřítel za kus) |
+| Skákající jiskra | po zásahu střela skočí k nejbližšímu dalšímu nepříteli (+1 skok za kus) |
+| Gumové pouzdro | střely se odrazí od zdi (+1 odraz za kus) |
+| Výbušné jádro | zásah vybuchne a zraní nepřátele okolo polovinou poškození; projde i štítem (větší dosah za kus) |
+| Zaměřovací brýle | +10 % šance na dvojnásobné poškození („KRIT!“), nejvýš 50 % |
+| Zesilovač EMP | EMP vybuchne o 25 % dál a nabíjí se o 20 % rychleji |
 
 - **Kde se berou předměty:**
   - **pokladová místnost** v každém patře – dva předměty zdarma, robot si vybere jeden (druhý zmizí),
   - **obchod** – tři předměty za 6–11 šroubů (každé další patro o 2 šrouby dráž, nejvýš o 10), článek baterie za 3 a EMP nálož za 4 šrouby,
-  - **boss** – po poražení nechá předmět zdarma nad poklopem,
+  - **boss** – po poražení nechá předmět zdarma nahoře v místnosti; poklop je níž a sestupuje se tlačítkem „vzít“ (F / RB), aby do něj robot nespadl omylem,
   - **vzácně** z rozbité bedny (1,5 %) nebo za vyčištění místnosti (2 %).
-- **HUD:** články baterie (životy), šrouby, EMP nálože s proužkem nabíjení, název patra, minimapa, **živé statistiky** (kolik nepřátel robot zničil a jeho aktuální DPS) a ukazatel života bosse s jeho jménem.
+- **HUD:** články baterie (životy), šrouby, EMP nálože s proužkem nabíjení, název patra, minimapa v rámečku s ikonkami (lebka = boss, truhla = poklad, šroub = obchod), **živé statistiky** (kolik nepřátel robot zničil a jeho aktuální DPS) a ukazatel života bosse s jeho jménem.
 - **Menu:** hlavní menu (s počtem pokusů a nejlepší známkou), pauza, obrazovka prohry a **Rekordy**.
 - **Známky za pokus:** po zničení robota se postupně odhalí výsledky pokusu a ke každému známka **S / A / B / C / D**, nakonec velká celková známka (průměr). Když hráč překoná svůj rekord, u hodnoty svítí **REKORD!** a zahraje fanfárka.
 
@@ -252,7 +258,7 @@ Hra má čtyři stavy: **TITLE** (hlavní menu) → **PLAYING** (hraje se) ⇄ *
 │       ├── boss_furnace.gd  boss Pec
 │       └── boss_core.gd     boss Jádro
 ├── assets/
-│   ├── sprites/             61 obrázků v pixel artu (z toho 14 animací)
+│   ├── sprites/             67 obrázků v pixel artu (z toho 14 animací)
 │   └── sfx/                 20 zvukových efektů a 5 hudebních smyček (music_*.wav)
 └── screenshoty/             obrázky do tohoto README (Godot je ignoruje díky .gdignore)
 ```

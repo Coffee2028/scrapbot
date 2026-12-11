@@ -90,7 +90,7 @@ func _ready() -> void:
 	boss_box.add_child(boss_bar)
 
 	minimap = MINIMAP.new()
-	minimap.position = Vector2(326, 5)
+	minimap.position = Vector2(322, 5)
 	minimap.size = Vector2(56, 35)
 	root.add_child(minimap)
 

@@ -6,6 +6,8 @@ const TEX := preload("res://assets/sprites/pickup_emp.png")
 const RADIUS := 42.0
 const DAMAGE := 6.0
 
+var radius := RADIUS     # zesilovač EMP ho zvětší
+
 var fuse := 0.9
 var sprite: Sprite2D
 var _exploded := false
@@ -42,17 +44,17 @@ func _explode() -> void:
 	if room and room.has_method("shake"):
 		room.shake(5.0)
 	for e in get_tree().get_nodes_in_group("enemies"):
-		if e.global_position.distance_to(global_position) <= RADIUS + 8.0:
+		if e.global_position.distance_to(global_position) <= radius + 8.0:
 			e.hit(DAMAGE, global_position.direction_to(e.global_position), true)   # EMP projde i štítem
 	for crate in get_tree().get_nodes_in_group("crates"):
-		if crate.global_position.distance_to(global_position) <= RADIUS:
+		if crate.global_position.distance_to(global_position) <= radius:
 			if room and room.has_method("break_crate"):
 				room.break_crate(crate)
 
 
 func _draw() -> void:
 	if _exploded:
-		var r := RADIUS * clampf(_ring / 0.2, 0.0, 1.0)
+		var r := radius * clampf(_ring / 0.2, 0.0, 1.0)
 		var a := clampf(1.0 - _ring / 0.35, 0.0, 1.0)
 		draw_circle(Vector2.ZERO, r, Color(0.55, 0.4, 1.0, 0.25 * a))
 		draw_arc(Vector2.ZERO, r, 0.0, TAU, 32, Color(0.75, 0.6, 1.0, a), 2.0)
