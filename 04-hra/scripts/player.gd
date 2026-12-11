@@ -63,7 +63,7 @@ func _ready() -> void:
 	shape.position = BODY_OFFSET
 	add_child(shape)
 	collision_layer = 2       # vrstva 2: robot
-	collision_mask = 1        # naráží do zdí a beden
+	collision_mask = 1 | 64   # naráží do zdí, beden a jam (vrstva 7)
 	# „Hurtbox“: zóna, která hlídá dotyk s nepřáteli
 	var hurtbox := Area2D.new()
 	hurtbox.name = "Hurtbox"

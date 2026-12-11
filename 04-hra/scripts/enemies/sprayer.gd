@@ -37,7 +37,7 @@ func think(delta: float) -> void:
 		return
 	# drží se asi 60 px od robota
 	var dist := global_position.distance_to(player.global_position) if player else 0.0
-	velocity = to_player * SPEED * (1.0 if dist > 60.0 else -0.6)
+	velocity = path_to_player(delta) * SPEED if dist > 60.0 else to_player * SPEED * -0.6
 	if cooldown <= 0.0:
 		_aim = 0.4
 		cooldown = 2.6 / level_speed

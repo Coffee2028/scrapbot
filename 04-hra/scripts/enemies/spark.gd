@@ -18,6 +18,7 @@ func _init() -> void:
 	frames = 2
 	anim_fps = 12.0
 	radius = 5.0
+	flying = true
 
 
 func _ready() -> void:

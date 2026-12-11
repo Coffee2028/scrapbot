@@ -30,7 +30,8 @@ func think(delta: float) -> void:
 	_hop -= delta
 	if _hop <= 0.0:                         # skok: krátký rychlý pohyb k robotovi
 		_hop = 0.55 if small else 0.8
-		_push = direction_to_player() * (95.0 if small else 70.0)
+		_nav_t = 0.0
+		_push = path_to_player(delta) * (95.0 if small else 70.0)
 		sprite.frame = 1
 	_push = _push.lerp(Vector2.ZERO, clampf(5.0 * delta, 0.0, 1.0))
 	if _push.length() < 15.0:

@@ -20,6 +20,9 @@ var frames := 1            # kolik snímků animace má obrázek (vedle sebe)
 var anim_fps := 0.0        # snímků za sekundu (0 = snímek si nepřítel volí sám)
 var elite := false         # elitní nepřítel: dvakrát víc životů, větší a se zlatým nádechem
 var count_kill := true     # false = zničil se sám (Sprejovka), nepočítá se hráči do statistik
+var flying := false        # létající nepřítel přeletí jámy (zdi a bedny ne)
+var _nav_dir := Vector2.ZERO   # směr cesty k robotovi (počítá se jen pár krát za sekundu)
+var _nav_t := 0.0
 var _anim := 0.0
 var _flash := 0.0
 var _dead := false
@@ -46,7 +49,7 @@ func _ready() -> void:
 	shape.shape = make_shape()
 	add_child(shape)
 	collision_layer = 4      # vrstva 3: nepřátelé
-	collision_mask = 1       # narážejí jen do zdí a beden
+	collision_mask = 1 if flying else 1 | 64    # zdi a bedny; pozemní i jámy (vrstva 7)
 	add_to_group("enemies")
 
 
@@ -83,6 +86,20 @@ func think(_delta: float) -> void:
 
 func is_active() -> bool:
 	return spawn_time <= 0.0 and not _dead
+
+
+## Směr, kterým jít k robotovi: obchází zdi, jámy a bedny (room.gd → step_dir).
+## Přepočítá se jen asi 7× za sekundu, aby hledání cesty nezdržovalo hru.
+func path_to_player(delta: float) -> Vector2:
+	if player == null:
+		return Vector2.ZERO
+	_nav_t -= delta
+	if _nav_t <= 0.0 or _nav_dir == Vector2.ZERO:
+		_nav_t = 0.15
+		# position = souřadnice v místnosti (global_position by byl posunutý o kameru)
+		_nav_dir = room.step_dir(position, player.position, flying) if room and room.has_method("step_dir") \
+			else direction_to_player()
+	return _nav_dir
 
 
 func direction_to_player() -> Vector2:

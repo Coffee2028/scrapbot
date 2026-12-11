@@ -25,6 +25,8 @@ const T_BOSS_OPEN := preload("res://assets/sprites/door_boss_open.png")
 const T_BOSS_CLOSED := preload("res://assets/sprites/door_boss_closed.png")
 const T_BOSS_FRAME := preload("res://assets/sprites/door_boss_frame.png")
 const T_HATCH := preload("res://assets/sprites/hatch.png")
+const T_PIT := preload("res://assets/sprites/pit.png")
+const PIT_LAYER := 64          # fyzikální vrstva 7: jámy (zastaví robota a pozemní nepřátele, ne střely)
 
 const ENEMIES := {
 	"drone": preload("res://scripts/enemies/drone.gd"),
@@ -58,6 +60,10 @@ var doors_open := true
 var _door_sprites := {}
 var _door_blockers := {}
 var _alive := 0
+var grid := {}                 # vnitřní zdi a jámy: dlaždice → "#" nebo "o" (z floor_gen.gd)
+var reach := {}                # dlaždice, kam se dá dojít pěšky (ostrůvky za jámou sem nepatří)
+var _nav_ground: AStarGrid2D   # hledání cesty pro pozemní nepřátele (obchází zdi, jámy, bedny)
+var _nav_air: AStarGrid2D      # pro létající (přeletí jámy, zdi a bedny musí obletět)
 
 
 func build(room_data: Dictionary, the_player: Node2D, the_game: Node) -> void:
@@ -71,6 +77,8 @@ func build(room_data: Dictionary, the_player: Node2D, the_game: Node) -> void:
 	size_px = Vector2(w, h) * TILE
 	inside = Rect2(TILE, TILE, (w - 2) * TILE, (h - 2) * TILE)
 	center = size_px / 2.0
+	grid = data.get("grid", {})
+	reach = FloorGen.reachable(data)
 	y_sort_enabled = true
 	_build_floor()
 	_build_walls()
@@ -78,6 +86,7 @@ func build(room_data: Dictionary, the_player: Node2D, the_game: Node) -> void:
 	_build_ambient()
 	for pos in data["crates"]:
 		_add_crate(pos)
+	_build_nav()
 	for p in data["pickups"]:
 		_add_pickup(p)
 	for item in data["items"]:
@@ -176,6 +185,35 @@ func _build_walls() -> void:
 			shape.shape = r
 			shape.position = tile_pos
 			walls.add_child(shape)
+	_build_inner(walls)
+
+
+## Vnitřní zdi (stejné jako obvodové) a jámy (vlastní vrstva, střely je přeletí).
+func _build_inner(walls: StaticBody2D) -> void:
+	var pits := StaticBody2D.new()
+	pits.collision_layer = PIT_LAYER
+	pits.collision_mask = 0
+	add_child(pits)
+	for t: Vector2i in grid:
+		var pos := FloorGen.tile_to_pos(t)
+		var s := Sprite2D.new()
+		s.position = pos
+		var shape := CollisionShape2D.new()
+		var r := RectangleShape2D.new()
+		r.size = Vector2(TILE, TILE)
+		shape.shape = r
+		shape.position = pos
+		if grid[t] == "#":
+			s.texture = theme["wall"]
+			s.z_index = -5
+			walls.add_child(shape)
+		else:
+			s.texture = T_PIT
+			s.hframes = 2
+			s.frame = 1 if grid.get(t + Vector2i.UP, "") == "o" else 0   # horní hrana jen na kraji jámy
+			s.z_index = -8
+			pits.add_child(shape)
+		add_child(s)
 
 
 ## Ozdoby na podlaze (skvrny, palety, kaluže barvy, kabely …) – jen obrázky, nepřekáží.
@@ -311,6 +349,9 @@ func break_crate(crate: Node2D) -> void:
 		return
 	var pos: Vector2 = crate.position
 	data["crates"].erase(pos)
+	for nav in [_nav_ground, _nav_air]:
+		if nav:
+			nav.set_point_solid(Vector2i(pos / TILE), false)
 	Sfx.play("crate", -2.0)
 	Fx.sparks(self, pos, "wood", 14, 80.0)
 	Fx.sparks(self, pos, "yellow", 4, 50.0)
@@ -374,6 +415,9 @@ func _free_spot(pos: Vector2) -> Vector2:
 
 ## true, když by věc na tomhle místě ležela v bedně nebo na podstavci s předmětem.
 func _blocked(pos: Vector2) -> bool:
+	var t := Vector2i(pos / TILE)
+	if grid.has(t) or (not reach.is_empty() and not reach.has(t)):    # zeď, jáma, ostrůvek
+		return true
 	for crate_pos in data["crates"]:
 		if absf(crate_pos.x - pos.x) < 14.0 and absf(crate_pos.y - pos.y) < 14.0:
 			return true
@@ -501,3 +545,67 @@ func _process(_delta: float) -> void:
 	hint.visible = near
 	if near and not player.is_dead() and Input.is_action_just_pressed("interact"):
 		hatch_entered.emit()
+
+
+
+# ---------- hledání cesty ----------
+
+func _build_nav() -> void:
+	_nav_ground = _new_nav(true)
+	_nav_air = _new_nav(false)
+
+
+func _new_nav(ground: bool) -> AStarGrid2D:
+	var nav := AStarGrid2D.new()
+	nav.region = Rect2i(0, 0, w, h)
+	nav.cell_size = Vector2(TILE, TILE)
+	nav.offset = Vector2(TILE / 2.0, TILE / 2.0)
+	nav.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	nav.update()
+	for x in w:
+		for y in h:
+			if x == 0 or y == 0 or x == w - 1 or y == h - 1:
+				nav.set_point_solid(Vector2i(x, y))
+	for t: Vector2i in grid:
+		if grid[t] == "#" or ground:
+			nav.set_point_solid(t)
+	for pos in data["crates"]:
+		nav.set_point_solid(Vector2i(pos / TILE))
+	return nav
+
+
+## Kterým směrem má nepřítel jít, aby se dostal k cíli. Když mu nic nestojí v cestě,
+## jde rovnou; jinak obejde zdi, jámy (pozemní) a bedny po nejkratší cestě (A*).
+func step_dir(from: Vector2, to: Vector2, flying := false) -> Vector2:
+	var direct := from.direction_to(to)
+	var nav := _nav_air if flying else _nav_ground
+	if nav == null or _clear_line(from, to, nav):
+		return direct
+	var a := Vector2i(from / TILE)
+	var b := Vector2i(to / TILE)
+	if not nav.region.has_point(a) or not nav.region.has_point(b) or nav.is_point_solid(a) or nav.is_point_solid(b):
+		return direct
+	var path := nav.get_point_path(a, b)
+	if path.size() < 2:
+		return direct
+	return from.direction_to(path[1])
+
+
+## Vede rovná čára (široká jako nepřítel) jen přes volné dlaždice?
+func _clear_line(from: Vector2, to: Vector2, nav: AStarGrid2D) -> bool:
+	var length := from.distance_to(to)
+	var side := from.direction_to(to).orthogonal() * 5.0
+	var steps := int(length / 6.0) + 1
+	for i in steps + 1:
+		var p := from.lerp(to, float(i) / steps)
+		for o in [Vector2.ZERO, side, -side]:
+			var t := Vector2i((p + o) / TILE)
+			if nav.region.has_point(t) and nav.is_point_solid(t):
+				return false
+	return true
+
+
+## Zastaví tohle místo střelu? (obvodová nebo vnitřní zeď – pro gumové pouzdro)
+func blocks_bullets(pos: Vector2) -> bool:
+	var t := Vector2i((pos / TILE).floor())
+	return t.x <= 0 or t.y <= 0 or t.x >= w - 1 or t.y >= h - 1 or grid.get(t, "") == "#"

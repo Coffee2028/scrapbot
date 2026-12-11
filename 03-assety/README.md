@@ -50,6 +50,7 @@ Základní dlaždice má 16 × 16 px. Hra běží v rozlišení 384 × 216 px a 
 | `pickup_battery.png`, `pickup_screw.png`, `pickup_emp.png` | 8–12 px | věci na zemi |
 | `item_fan.png`, `item_coil.png`, `item_chip.png`, `item_battery.png`, `item_relay.png` | 16 × 16 | ikony předmětů |
 | `item_charger.png`, `item_spring.png`, `item_lens.png`, `item_splitter.png`, `item_magnet.png`, `item_armor.png` | 16 × 16 | ikony předmětů z verze 0.2 |
+| `pit.png` | 32 × 16 (2 obrázky) | jáma v podlaze: s horní hranou (kraj jámy, žluté výstražné tečky) a bez ní (vnitřek) |
 | `item_drill.png`, `item_arc.png`, `item_rubber.png`, `item_blast.png`, `item_goggles.png`, `item_amp.png` | 16 × 16 | ikony předmětů z verze 0.5 (kreslené čarami přes `item_icon()`) |
 | `player_anim.png` | 64 × 16 (4 snímky) | animace robota: stání, mrknutí, 2 kroky |
 | `drone_anim.png` | 32 × 16 (2 snímky) | dron s točící se vrtulí |

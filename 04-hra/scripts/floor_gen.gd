@@ -16,15 +16,69 @@ const DOOR_ENTRY := {
 	Vector2i.LEFT: Vector2i(1, 5), Vector2i.RIGHT: Vector2i(15, 5),
 }
 
-# rozestavení beden (souřadnice dlaždic uvnitř malé místnosti 1..15 × 1..9;
-# velká místnost dostane jedno rozestavení pro každé své políčko)
-const CRATE_SETS := [
-	[],
-	[Vector2i(4, 3), Vector2i(12, 3), Vector2i(4, 7), Vector2i(12, 7)],
-	[Vector2i(7, 5), Vector2i(9, 5)],
-	[Vector2i(5, 4), Vector2i(5, 6), Vector2i(11, 4), Vector2i(11, 6)],
-	[Vector2i(3, 2), Vector2i(13, 2), Vector2i(3, 8), Vector2i(13, 8), Vector2i(8, 5)],
-	[Vector2i(6, 3), Vector2i(10, 3), Vector2i(6, 7), Vector2i(10, 7)],
+# Rozložení místností (vnitřek malé místnosti 15 × 9 dlaždic, bez zdí).
+# . podlaha   # pevná zeď (zastaví robota, nepřátele i střely)
+# o jáma (robot ani pozemní nepřátelé ji nepřejdou, střely a drony přeletí)
+# x bedna (dá se rozstřílet)
+# Velká místnost dostane jedno rozložení pro každé své políčko. Rozložení, které by
+# zatarasilo dveře, se zahodí a vylosuje se jiné (viz _layout_ok).
+const LAYOUTS := [
+	[   # prázdná
+		"...............", "...............", "...............", "...............", "...............",
+		"...............", "...............", "...............", "...............",
+	],
+	[   # 4 bedny v rozích
+		"...............", "...............", "...x.......x...", "...............", "...............",
+		"...............", "...x.......x...", "...............", "...............",
+	],
+	[   # bedny uprostřed
+		"...............", "...............", "...............", "....x.....x....", "......x.x......",
+		"....x.....x....", "...............", "...............", "...............",
+	],
+	[   # 4 sloupy
+		"...............", "...............", "...##.....##...", "...##.....##...", "...............",
+		"...##.....##...", "...##.....##...", "...............", "...............",
+	],
+	[   # jáma uprostřed
+		"...............", "...............", "...............", "....ooooooo....", "....ooooooo....",
+		"....ooooooo....", "...............", "...............", "...............",
+	],
+	[   # příkop napříč s mostem uprostřed
+		"...............", "...............", "oooooo...oooooo", "...............", "...............",
+		"...............", "...............", "...............", "...............",
+	],
+	[   # svislé příkopy
+		"...o.......o...", "...o.......o...", "...o.......o...", "...............", "...............",
+		"...............", "...o.......o...", "...o.......o...", "...o.......o...",
+	],
+	[   # rohové zídky (kryt)
+		"...............", ".###.......###.", ".#...........#.", "...............", "...............",
+		"...............", ".#...........#.", ".###.......###.", "...............",
+	],
+	[   # ostrůvek v jámě (sem v kroku 3 přibude kořist)
+		"...............", "...............", ".....ooooo.....", ".....o...o.....", ".....o...o.....",
+		".....o...o.....", ".....ooooo.....", "...............", "...............",
+	],
+	[   # zídky ve dvou řadách
+		"...............", "..####...####..", "...............", "...............", "......###......",
+		"...............", "...............", "..####...####..", "...............",
+	],
+	[   # jámy v rozích
+		"oo...........oo", "oo...........oo", "...............", "...............", "...............",
+		"...............", "...............", "oo...........oo", "oo...........oo",
+	],
+	[   # velký blok uprostřed
+		"...............", "...............", "...............", "......###......", ".....#####.....",
+		"......###......", "...............", "...............", "...............",
+	],
+	[   # zídky s bednami
+		"...............", "...............", "..##.x...x.##..", "..#.........#..", "...............",
+		"..#.........#..", "..##.x...x.##..", "...............", "...............",
+	],
+	[   # jámy a zídky na střídačku
+		"...............", "...............", "...oo.....##...", "...oo.....##...", "...............",
+		"...##.....oo...", "...##.....oo...", "...............", "...............",
+	],
 ]
 
 
@@ -217,25 +271,39 @@ static func _distances(list: Array[Dictionary]) -> Dictionary:
 
 ## Běžná místnost: bedny a nepřátelé. Čím dál od startu, tím víc nepřátel.
 static func _fill_normal(room: Dictionary, rng: RandomNumberGenerator) -> void:
-	var crate_tiles: Array[Vector2i] = []
-	for c in room["cells"]:
-		var shift: Vector2i = (c - room["origin"]) * CELL_TILES
-		for t in CRATE_SETS[rng.randi_range(0, CRATE_SETS.size() - 1)]:
-			crate_tiles.append(t + shift)
-	var crates: Array[Vector2] = []
-	for t in crate_tiles:
-		crates.append(tile_to_pos(t))
-	room["crates"] = crates
-
 	var entries: Array[Vector2i] = []
 	for door in room["doors"]:
 		entries.append(DOOR_ENTRY[door["dir"]] + (door["cell"] - room["origin"]) * CELL_TILES)
+	# vylosuje rozložení (pro každé políčko jedno) a zkusí jiné, když by zatarasilo dveře
+	for attempt in 12:
+		var grid := {}
+		var crate_tiles: Array[Vector2i] = []
+		for c in room["cells"]:
+			var shift: Vector2i = (c - room["origin"]) * CELL_TILES + Vector2i.ONE
+			var layout: Array = LAYOUTS[rng.randi_range(0, LAYOUTS.size() - 1)] if attempt < 11 else LAYOUTS[0]
+			for y in layout.size():
+				for x in layout[y].length():
+					var ch: String = layout[y][x]
+					if ch == "x":
+						crate_tiles.append(Vector2i(x, y) + shift)
+					elif ch != ".":
+						grid[Vector2i(x, y) + shift] = ch
+		room["grid"] = grid
+		var crates: Array[Vector2] = []
+		for t in crate_tiles:
+			crates.append(tile_to_pos(t))
+		room["crates"] = crates
+		if _layout_ok(room, entries, crate_tiles):
+			break
+
+	var reach := reachable(room)
+	var crate_at: Array = room["crates"].map(func(pos): return Vector2i(pos / TILE))
 	var size := tiles(room)
 	var free: Array[Vector2i] = []
 	for x in range(2, size.x - 2):
 		for y in range(2, size.y - 2):
 			var t := Vector2i(x, y)
-			if t in crate_tiles:
+			if t in crate_at or not reach.has(t):     # ne v bedně, zdi, jámě ani na ostrůvku
 				continue
 			var near_door := false
 			for e in entries:
@@ -260,6 +328,46 @@ static func _fill_normal(room: Dictionary, rng: RandomNumberGenerator) -> void:
 	room["enemies"] = enemies
 
 
+## Rozložení je v pořádku, když jsou všechny dveře propojené po zemi a hned u dveří
+## (dlaždice za dveřmi a 8 okolo) není zeď, jáma ani bedna – robot musí mít kam vstoupit.
+static func _layout_ok(room: Dictionary, entries: Array[Vector2i], crate_tiles: Array[Vector2i]) -> bool:
+	for e in entries:
+		for dx in range(-1, 2):
+			for dy in range(-1, 2):
+				var t: Vector2i = e + Vector2i(dx, dy)
+				if room["grid"].has(t) or t in crate_tiles:
+					return false
+	var reach := reachable(room)
+	for e in entries:
+		if not reach.has(e):
+			return false
+	return true
+
+
+## Dlaždice, kam se robot dostane pěšky od prvních dveří (bedny se dají rozstřílet,
+## takže je počítá jako průchozí). Co tu není, je zeď, jáma, nebo ostrůvek za jámou.
+static func reachable(room: Dictionary) -> Dictionary:
+	var size := tiles(room)
+	var grid: Dictionary = room.get("grid", {})
+	var start: Vector2i = size / 2
+	if not room.get("doors", []).is_empty():
+		var door: Dictionary = room["doors"][0]
+		start = DOOR_ENTRY[door["dir"]] + (door["cell"] - room["origin"]) * CELL_TILES
+	var seen := {start: true}
+	var queue: Array[Vector2i] = [start]
+	while not queue.is_empty():
+		var t: Vector2i = queue.pop_back()
+		for d in DIRS:
+			var n: Vector2i = t + d
+			if n.x < 1 or n.y < 1 or n.x > size.x - 2 or n.y > size.y - 2:
+				continue
+			if seen.has(n) or grid.has(n):
+				continue
+			seen[n] = true
+			queue.append(n)
+	return seen
+
+
 ## Ozdoby na podlaze: 3–6 náhodných obrázků z obrázku ozdob patra (mimo bedny a střed).
 static func _add_decor(room: Dictionary, rng: RandomNumberGenerator) -> void:
 	var decor := []
@@ -267,7 +375,7 @@ static func _add_decor(room: Dictionary, rng: RandomNumberGenerator) -> void:
 	for i in rng.randi_range(3, 6) * room["cells"].size():
 		var t := Vector2i(rng.randi_range(1, size.x - 2), rng.randi_range(1, size.y - 2))
 		var pos := tile_to_pos(t)
-		if t == size / 2 or pos in room["crates"]:
+		if t == size / 2 or pos in room["crates"] or room.get("grid", {}).has(t):
 			continue
 		decor.append({"frame": rng.randi_range(0, 3), "pos": pos, "flip": rng.randf() < 0.5})
 	room["decor"] = decor

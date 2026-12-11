@@ -62,16 +62,20 @@ func _physics_process(delta: float) -> void:
 			# střela se jen OTÁČÍ, rychlost zůstává stejná (dřív se „lerpem“ mohla zabrzdit až na nulu)
 			var turn := homing * 0.6 * delta
 			velocity = velocity.rotated(clampf(velocity.angle_to(target.global_position - global_position), -turn, turn))
+	if bounce > 0 and get_parent().has_method("blocks_bullets"):   # gumové pouzdro: odraz od zdi
+		var room: Node = get_parent()
+		var ahead := position + velocity * delta + velocity.normalized() * 3.0
+		if room.blocks_bullets(ahead):
+			var flip_x: bool = room.blocks_bullets(Vector2(ahead.x, position.y))
+			var flip_y: bool = room.blocks_bullets(Vector2(position.x, ahead.y))
+			if flip_x or not flip_y:
+				velocity.x = -velocity.x
+			if flip_y or not flip_x:
+				velocity.y = -velocity.y
+			bounce -= 1
+			damage *= 0.75                    # odražená střela je slabší (aby to nebylo moc silné)
+			life = maxf(life, 0.3)
 	position += velocity * delta
-	var inside: Rect2 = get_parent().inside.grow(-3.0) if bounce > 0 else Rect2()   # vnitřek místnosti bez poloměru střely
-	if bounce > 0 and not inside.has_point(position):      # gumové pouzdro: odraz od zdi
-		if position.x < inside.position.x or position.x > inside.end.x:
-			velocity.x = -velocity.x
-		if position.y < inside.position.y or position.y > inside.end.y:
-			velocity.y = -velocity.y
-		position = position.clamp(inside.position, inside.end)
-		bounce -= 1
-		life = maxf(life, 0.3)
 	life -= delta
 	if life <= 0.0:
 		pop()
@@ -116,6 +120,7 @@ func _on_body_entered(body: Node) -> void:
 				return
 		if pierce > 0:
 			pierce -= 1
+			damage *= 0.7                     # každým průrazem střela zeslábne
 			return
 	elif from_player and body.has_method("hit"):
 		body.hit(damage, velocity.normalized())

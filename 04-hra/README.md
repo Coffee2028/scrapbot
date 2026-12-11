@@ -108,6 +108,8 @@ Hlavní menu i pauza mají tlačítko **Nastavení**. Ukládá se do `%APPDATA%\
 
 - **Animace:** robot střídá nohy při chůzi a občas mrkne, dronu se točí vrtule, vozíku jedou pásy, věžičce se před výstřelem rozžhaví jádro a bossovi se točí kola. Snímky jsou vedle sebe v jednom obrázku (`*_anim.png`) a Godot je rozdělí přes `hframes`.
 - **Věci na zemi:** článek baterie (+1 život), šroub (peníze), EMP nálož (nálož navíc).
+- **Zdi a jámy uvnitř místností:** běžná místnost dostane jedno ze 14 rozložení (`LAYOUTS` ve `floor_gen.gd`): sloupy, zídky, příkopy s mostem, jáma uprostřed, ostrůvek obehnaný jámou … Velká místnost má rozložení pro každé své políčko. **Zeď** zastaví robota, nepřátele i střely (dá se za ní schovat). **Jáma** zastaví robota a pozemní nepřátele, ale střely a létající nepřátelé ji přeletí. Rozložení, které by zatarasilo dveře, se zahodí: všechny dveře musí být propojené po zemi a hned za dveřmi musí být volno. Nepřátelé se objeví jen tam, kam se dá dojít.
+- **Hledání cesty:** pozemní nepřátelé (Tavenina, Sprejovka, Stříkač) a drony zdi a jámy obcházejí. Když nepříteli nic nestojí v cestě, jde rovnou; jinak najde nejkratší cestu po dlaždicích (`AStarGrid2D` v `room.gd` → `step_dir()`). Cesta se přepočítá asi 7× za sekundu. Rozbitá bedna cestu uvolní.
 - **Bedny:** robot je rozstřílí (dva obyčejné zásahy, po prvním praskne) nebo rozbije EMP nálož. Občas z nich vypadne šroub. Střely nepřátel se o bedny jen zastaví, takže slouží jako kryt.
 - **EMP nálož:** po chvíli vybuchne, zraní nepřátele v okolí a rozbije bedny v dosahu. Robot má vždy jednu **nabíjecí nálož** – po použití se 8 sekund nabíjí (fialový proužek pod ikonou v horní liště). Nálože sebrané ze země nebo koupené v obchodě jsou navíc a nenabíjejí se. Mezi dvěma náložemi je krátká pauza.
 - **17 předmětů** (vylepšení robota). Přednostně se nabízejí ty, které robot ještě nemá; v hlubokých patrech se můžou opakovat a jejich účinky se sčítají, ale stejný předmět se nabídne potřetí jen tehdy, když už není z čeho vybírat:
@@ -125,9 +127,9 @@ Hlavní menu i pauza mají tlačítko **Nastavení**. Ukládá se do `%APPDATA%\
 | Rozbočovač | trojitá střela, ale pomalejší střelba |
 | Magnet na šrouby | věci na zemi v okolí se přitahují k robotovi |
 | Reaktivní pancíř | při zásahu robot vystřelí kruh 8 střel |
-| Vrtací hrot | střela proletí nepřítelem a letí dál (+1 nepřítel za kus) |
+| Vrtací hrot | střela proletí nepřítelem a letí dál (+1 nepřítel za kus); každým průrazem zeslábne na 70 % |
 | Skákající jiskra | po zásahu střela skočí k nejbližšímu dalšímu nepříteli (+1 skok za kus) |
-| Gumové pouzdro | střely se odrazí od zdi (+1 odraz za kus) |
+| Gumové pouzdro | střely se odrazí od zdi, i od vnitřní (+1 odraz za kus); každým odrazem zeslábne na 75 % |
 | Výbušné jádro | zásah vybuchne a zraní nepřátele okolo polovinou poškození; projde i štítem (větší dosah za kus) |
 | Zaměřovací brýle | +10 % šance na dvojnásobné poškození („KRIT!“), nejvýš 50 % |
 | Zesilovač EMP | EMP vybuchne o 25 % dál a nabíjí se o 20 % rychleji |
@@ -189,12 +191,13 @@ Každá věc patří do jedné vrstvy a „vidí“ jen některé další vrstvy
 
 | Vrstva | Co v ní je | Narazí do |
 |---|---|---|
-| 1 `steny` | zdi, bedny, zavřené dveře | – |
-| 2 `robot` | robot | zdi |
-| 3 `nepratele` | nepřátelé a boss | zdi |
+| 1 `steny` | zdi (i vnitřní), bedny, zavřené dveře | – |
+| 2 `robot` | robot | zdi, jámy |
+| 3 `nepratele` | nepřátelé a boss | zdi; pozemní i jámy (létající – drony a Jiskra – je přeletí) |
 | 4 `strely_robota` | střely robota | zdi, nepřátelé |
 | 5 `strely_nepratel` | střely nepřátel | zdi, robot |
 | 6 `predmety` | věci na zemi, předměty | robot |
+| 7 `jamy` | jámy v podlaze (střely je přeletí) | – |
 
 ### Generování patra (`floor_gen.gd`)
 
@@ -258,7 +261,7 @@ Hra má čtyři stavy: **TITLE** (hlavní menu) → **PLAYING** (hraje se) ⇄ *
 │       ├── boss_furnace.gd  boss Pec
 │       └── boss_core.gd     boss Jádro
 ├── assets/
-│   ├── sprites/             67 obrázků v pixel artu (z toho 14 animací)
+│   ├── sprites/             68 obrázků v pixel artu (z toho 14 animací)
 │   └── sfx/                 20 zvukových efektů a 5 hudebních smyček (music_*.wav)
 └── screenshoty/             obrázky do tohoto README (Godot je ignoruje díky .gdignore)
 ```
@@ -278,6 +281,7 @@ Soubory `.import` a `.uid` vytváří Godot sám. Patří do gitu a nemají se m
 | počet nepřátel v místnosti | `floor_gen.gd` → `_fill_normal()` |
 | počet místností | `floor_gen.gd` → `room_count` v `generate()` |
 | jak často je místnost velká | `floor_gen.gd` → `BIG_CHANCE` a `BIG_SHAPES` |
+| rozložení zdí, jam a beden | `floor_gen.gd` → `LAYOUTS` (`.` podlaha, `#` zeď, `o` jáma, `x` bedna) |
 | názvy, vzhled a úvodní věty pater | `floor_theme.gd` → `ALL` |
 | doba nabíjení EMP | `player.gd` → `emp_recharge` |
 | šance na vzácný předmět | `room.gd` → `RARE_ITEM_ROOM`, `RARE_ITEM_CRATE` |

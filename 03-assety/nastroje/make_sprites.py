@@ -1138,6 +1138,25 @@ item_icon('item_amp', lambda d: (
     d.rectangle([5, 7, 10, 14], fill=PAL['P'], outline=PAL['k']), d.line([(6, 9), (9, 9)], fill=PAL['p']),
     d.line([(6, 11), (9, 11)], fill=PAL['p']), d.point([(7, 6), (8, 6)], fill=PAL['w'])))
 
+# ---------- verze 0.6: jáma v podlaze (2 snímky: s horní hranou a bez ní) ----------
+# Snímek 0 se kreslí tam, kde nad jámou není další jáma: je vidět kus stěny jámy.
+def _pit(with_lip):
+    img = Image.new('RGBA', (16, 16), (6, 6, 10, 255))
+    d = ImageDraw.Draw(img)
+    if with_lip:
+        d.rectangle([0, 0, 15, 0], fill=PAL['h'])                  # světlá hrana podlahy
+        d.rectangle([0, 1, 15, 2], fill=PAL['G'])
+        d.rectangle([0, 3, 15, 4], fill=PAL['g'])                  # stěna jámy mizí do tmy
+        d.rectangle([0, 5, 15, 6], fill=(30, 32, 40, 255))
+        for x in range(1, 16, 4):
+            d.point([(x, 1)], fill=PAL['y'])                       # výstražné tečky na hraně
+    for x, y in ((3, 10), (11, 13), (7, 15)):
+        d.point([(x, y)], fill=(16, 16, 24, 255))                  # trocha hloubky
+    return img
+
+
+sheet('pit', [_pit(True), _pit(False)])
+
 # ikona hry: robot, 4x zvětšený, na tmavém pozadí
 robot = Image.open(OUT / 'player.png')
 icon = Image.new('RGBA', (64, 64), (16, 18, 26, 255))

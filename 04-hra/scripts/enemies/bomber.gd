@@ -27,7 +27,7 @@ func think(delta: float) -> void:
 		if _fuse <= 0.0:
 			_burst()
 		return
-	velocity = direction_to_player() * SPEED
+	velocity = path_to_player(delta) * SPEED
 	sprite.flip_h = velocity.x < 0.0
 	if player and global_position.distance_to(player.global_position) < 26.0:
 		_fuse = 0.6
